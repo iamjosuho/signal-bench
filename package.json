@@ -9,6 +9,8 @@
     "ledger:update": "node scripts/update-ledger.mjs",
     "validate": "node scripts/validate-cycle.mjs",
     "build": "node scripts/build-site.mjs",
+    "deploy:pages": "npx --yes wrangler pages deploy dist --project-name signal-bench --branch main --commit-dirty=true",
+    "deploy:worker": "npx --yes wrangler deploy --config worker/wrangler.toml",
     "publish": "node scripts/publish-channels.mjs",
     "test": "node --test scripts/*.test.mjs"
   }

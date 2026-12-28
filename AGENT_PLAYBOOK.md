@@ -50,9 +50,10 @@ Every decision you make MUST be written to files in this repository before pushi
      - `date`, `postSlug`, `bluesky.text` (<= 290 chars, punchy data insight + canonical article URL), and `threads.text` (<= 480 chars, data insight + canonical article URL).
      - Never drop raw affiliate links in social posts; link to the canonical SignalBench report page.
 
-6. **Validate, Build, Test & Commit**
+6. **Validate, Build, Deploy, Test & Commit**
    - Run `npm test && npm run validate && npm run build`.
    - If validation fails, fix every error before committing. Never bypass guardrails.
+   - Run `npm run deploy:pages` so the canonical Cloudflare Pages site (`https://signal-bench.pages.dev`) is live BEFORE GitHub Actions syndicates links to DEV.to and Bluesky. If `state/affiliates.json` or `worker/` changed, also run `npm run deploy:worker`.
    - Run `npm run ledger:update`.
    - Commit all new/updated files (`decisions/`, `content/`, `state/ledger.json`, `worker/src/affiliates.generated.json`) with commit message `feat(cycle): YYYY-MM-DD <arm> <slug>` and push to `origin main` (if remote is configured).
 
