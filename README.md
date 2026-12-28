@@ -30,6 +30,7 @@ Paste the returned `database_id` into `worker/wrangler.toml`, set a random stats
   - `TRACKER_BASE_URL` (e.g. `https://signal-bench-tracker.<your-subdomain>.workers.dev`)
   - `BLUESKY_HANDLE` (optional, e.g. `signalbench.bsky.social`)
   - `THREADS_USER_ID` (optional)
+  - `ENABLE_PAGES_DEPLOY` (`true` after Cloudflare Pages project is created)
   - `ENABLE_WORKER_DEPLOY` (`true` after `database_id` is set)
   - `PUBLISH_DRY_RUN` (`true` to test, then `false` to publish live)
 
