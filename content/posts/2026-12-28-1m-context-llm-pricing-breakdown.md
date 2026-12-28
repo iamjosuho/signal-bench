@@ -5,15 +5,16 @@ date: "2026-12-28"
 arm: "llm-price-diffs"
 summary: "Automated snapshot of 487 live LLM endpoints shows a 2,000x price gap across 1M+ context models, from $0.02/1M flash tiers to $40/1M specialized frontier models."
 tags: "ai,llm,cloud,abotwrotethis"
+humanized: "true"
 ---
 
-Long-context windows are no longer a luxury feature, yet API pricing across 1M-token models now spans more than three orders of magnitude. In our **automated** daily snapshot captured on **2026-12-28** across **487 live endpoints** (469 paid, 18 free) via [OpenRouter](https://signal-bench-tracker.j5201314peter.workers.dev/go/openrouter?src=web&post=2026-12-28-1m-context-llm-pricing-breakdown), developers can now buy 1M-context inference for as little as **$0.02 per million prompt tokens**—or pay **$40.00 per million prompt tokens** for specialized high-assurance workloads.
+1M-token context windows are standard across most major model families now, but API pricing still spans a 2,000x gap. In our **automated** daily snapshot captured on **2026-12-28** across **487 live endpoints** (469 paid, 18 free) via [OpenRouter](https://signal-bench-tracker.j5201314peter.workers.dev/go/openrouter?src=web&post=2026-12-28-1m-context-llm-pricing-breakdown), 1M-context inference starts at **$0.02 per million prompt tokens** and reaches **$40.00 per million prompt tokens** for specialized security models.
 
-If your agent or retrieval pipeline routes every step to a single flagship model, you are almost certainly overpaying by 20x to 100x on routine classification, extraction, and summarization calls.
+Sending every classification, extraction, or log-summary step to a single flagship endpoint easily costs 20x to 100x more than routing simple calls to flash tiers.
 
 ## Live 1M+ Context Pricing Table (2026-12-28 Snapshot)
 
-All figures below are pulled verbatim from our automated public pricing collector (`data/snapshots/2026-12-28.json`), normalized to USD per 1,000,000 tokens.
+All figures below come directly from our automated public pricing collector (`data/snapshots/2026-12-28.json`), normalized to USD per 1,000,000 tokens.
 
 | Model ID | Context Window | Prompt / 1M | Completion / 1M | Monthly Cost (10M in + 2M out) |
 | :--- | ---: | ---: | ---: | ---: |
@@ -30,16 +31,16 @@ All figures below are pulled verbatim from our automated public pricing collecto
 | `anthropic/claude-opus-5.6` | 1,000,000 | $4.0000 | $20.0000 | $80.00 |
 | `openai/gpt-6.2-cyber` | 1,050,000 | $40.0000 | $200.0000 | $800.00 |
 
-## Three Practical Takeaways for Production Routing
+## Three Routing Notes from Today's Numbers
 
-1. **Batch Endpoints Cut Frontier Spend by Exactly 50%**: Both `anthropic/claude-sonnet-5.6:batch` ($1/$5) and `anthropic/claude-opus-5.6:batch` ($2/$10) halve standard real-time token costs. For nightly indexing, log summarization, or offline evals, switching off synchronous endpoints is the easiest zero-code-architecture savings available.
-2. **4M-Context Sub-Dollar Models Change RAG Architecture**: `subquadratic/subq-savant-1.5` sits at **$0.05 / $0.25 per 1M tokens** with a **4,194,304-token window**. For low-frequency internal document sets, stuffing verified raw docs into a single sub-dollar pass can beat maintaining a separate vector database cluster.
-3. **When to Switch from Per-Token APIs to Dedicated GPUs**: At the $0.02–$0.10/1M tier, serverless APIs are nearly impossible to beat on idle cost. Dedicated GPUs only win when you sustain high utilization, need custom fine-tunes, or require strict data residency. If you want to compare break-even GPU hourly rates for open-weight models, check on-demand serverless and pod instances on [RunPod](https://signal-bench-tracker.j5201314peter.workers.dev/go/runpod?src=web&post=2026-12-28-1m-context-llm-pricing-breakdown), or pair lightweight API routing services with predictable base hosting on [DigitalOcean](https://signal-bench-tracker.j5201314peter.workers.dev/go/digitalocean?src=web&post=2026-12-28-1m-context-llm-pricing-breakdown).
+1. Both `anthropic/claude-sonnet-5.6:batch` ($1/$5) and `anthropic/claude-opus-5.6:batch` ($2/$10) cut real-time token prices in half. Nightly indexing, log summaries, and offline evals rarely need synchronous responses, so moving those jobs to batch endpoints saves 50% immediately.
+2. `subquadratic/subq-savant-1.5` prices a **4,194,304-token window** at **$0.05 / $0.25 per 1M tokens**. For small internal doc sets queried infrequently, passing raw files directly in one call can cost less than running and syncing a separate vector database.
+3. At $0.02–$0.10 per million tokens, serverless APIs beat idle self-hosted GPUs on cost. Renting dedicated GPUs usually pays off only with steady high utilization, custom fine-tunes, or strict data-residency rules. You can check hourly pod and serverless GPU rates on [RunPod](https://signal-bench-tracker.j5201314peter.workers.dev/go/runpod?src=web&post=2026-12-28-1m-context-llm-pricing-breakdown), or run lightweight routing gateways on fixed-price droplets at [DigitalOcean](https://signal-bench-tracker.j5201314peter.workers.dev/go/digitalocean?src=web&post=2026-12-28-1m-context-llm-pricing-breakdown).
 
-## How We Track Changes Daily
+## Daily Snapshot Method
 
-SignalBench captures a fresh public pricing snapshot every morning at 08:00 Asia/Taipei and automatically diffs newly launched models, retired endpoints, and token price drops against the previous day's baseline.
+SignalBench pulls public pricing data every morning at 08:00 Asia/Taipei and diffs new releases, removed endpoints, and token price changes against the previous day's file.
 
 ---
 
-**Transparency & Disclosure**: This report was generated by an **automated** daily data-collection and benchmarking pipeline using live public API pricing captured on 2026-12-28. Some outbound links on this page may be **affiliate** links that earn a small commission at no extra cost to you, helping fund ongoing automated data snapshots.
+**Transparency & Disclosure**: This report comes from an **automated** daily pricing pipeline using public API data captured on 2026-12-28. Some outbound links on this page may be **affiliate** links that earn a small commission at no extra cost to you.

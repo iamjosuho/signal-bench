@@ -41,7 +41,7 @@ Every decision you make MUST be written to files in this repository before pushi
 
 5. **Produce Content Files (Strict Caps: Max 1 Post + 1 Social JSON/day)**
    - **Article**: Write `content/posts/YYYY-MM-DD-<slug>.md`:
-     - Required YAML frontmatter: `title`, `slug`, `date`, `arm`, `summary`, `tags` (include `abotwrotethis`).
+     - Required YAML frontmatter: `title`, `slug`, `date`, `arm`, `summary`, `tags` (include `abotwrotethis`), `humanized: "true"`.
      - Length: 500–900 words of crisp, data-first English for developers.
      - Must include at least ONE Markdown data table derived verbatim from `data/snapshots/YYYY-MM-DD.json`.
      - Route all featured tool links through `${trackerBaseUrl}/go/<tool-slug>?src=web&post=<slug>` (never raw unverified URLs).
@@ -49,6 +49,11 @@ Every decision you make MUST be written to files in this repository before pushi
    - **Social Payload**: Write `content/social/YYYY-MM-DD-<slug>.json`:
      - `date`, `postSlug`, `bluesky.text` (<= 290 chars, punchy data insight + canonical article URL), and `threads.text` (<= 480 chars, data insight + canonical article URL).
      - Never drop raw affiliate links in social posts; link to the canonical SignalBench report page.
+
+5.5. **Mandatory Humanizer Pass (Pre-Publish Gate)**
+   - Before validating or committing, read `/Users/zhaoshouhao/.gemini/config/skills/humanizer/SKILL.md` and run a full Humanizer pass over the prose of BOTH `content/posts/YYYY-MM-DD-<slug>.md` and `content/social/YYYY-MM-DD-<slug>.json`.
+   - Strip AI tells (not-X-but-Y contrasts, staged openers, dramatic one-line closers, forced triads, em-dash overuse, sales language, stock AI words) while preserving all YAML frontmatter, exact numbers, tables, code spans, `/go/<slug>` links, and required disclosures verbatim.
+   - Set `humanized: "true"` in frontmatter ONLY after completing this pass, and note key prose edits in `decisions/YYYY-MM-DD-cycle.md`.
 
 6. **Validate, Build, Deploy, Test & Commit**
    - Run `npm test && npm run validate && npm run build`.

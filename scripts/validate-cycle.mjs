@@ -40,11 +40,15 @@ export function validatePostDocument({ fileName, content, siteConfig, validToolS
   }
 
   const { fields, body } = parsed;
-  const requiredFields = ['title', 'slug', 'date', 'arm', 'summary', 'tags'];
+  const requiredFields = ['title', 'slug', 'date', 'arm', 'summary', 'tags', 'humanized'];
   for (const field of requiredFields) {
     if (!fields[field]) {
       errors.push(`${fileName}: missing required frontmatter field "${field}"`);
     }
+  }
+
+  if (fields.humanized && fields.humanized.toLowerCase() !== 'true') {
+    errors.push(`${fileName}: humanized must be "true" after running the humanizer pass`);
   }
 
   if (fields.date && !/^\d{4}-\d{2}-\d{2}$/.test(fields.date)) {

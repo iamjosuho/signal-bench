@@ -24,6 +24,7 @@ date: "2026-12-28"
 arm: "llm-price-diffs"
 summary: "Automated benchmark summary"
 tags: "ai,llm,cloud,abotwrotethis"
+humanized: "true"
 ---
 This automated benchmark report compares live public token prices across models and infrastructure providers including [RunPod](https://signal-bench-tracker.workers.dev/go/runpod?src=web&post=2026-12-28-llm-price-diff).
 
