@@ -15,6 +15,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: repo-main-write
+  cancel-in-progress: false
+
 jobs:
   deploy-and-publish:
     runs-on: ubuntu-latest
@@ -65,5 +69,8 @@ jobs:
           git config user.name "signal-bench-bot"
           git config user.email "signal-bench-bot@users.noreply.github.com"
           git add state/published.json worker/src/affiliates.generated.json
-          git diff --cached --quiet || git commit -m "chore(publish): record channel receipts"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(publish): record channel receipts"
+            git pull --rebase origin main
+            git push
+          fi
