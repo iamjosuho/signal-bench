@@ -1,0 +1,53 @@
+{
+  "updatedAt": "2026-12-28",
+  "tools": {
+    "elevenlabs": {
+      "name": "ElevenLabs",
+      "category": "ai-voice",
+      "commissionModel": "22% recurring (12 mo, 90d cookie)",
+      "status": "pending_approval",
+      "affiliateUrl": "",
+      "fallbackUrl": "https://elevenlabs.io/?utm_source=signalbench&utm_medium=referral"
+    },
+    "digitalocean": {
+      "name": "DigitalOcean",
+      "category": "cloud-infra",
+      "commissionModel": "10% recurring (12 mo)",
+      "status": "pending_approval",
+      "affiliateUrl": "",
+      "fallbackUrl": "https://www.digitalocean.com/?utm_source=signalbench&utm_medium=referral"
+    },
+    "runpod": {
+      "name": "RunPod",
+      "category": "gpu-cloud",
+      "commissionModel": "3-5% referral -> 10-12% recurring after 25 users",
+      "status": "pending_approval",
+      "affiliateUrl": "",
+      "fallbackUrl": "https://www.runpod.io/?utm_source=signalbench&utm_medium=referral"
+    },
+    "vultr": {
+      "name": "Vultr",
+      "category": "cloud-gpu",
+      "commissionModel": "CPA milestone / partner credits",
+      "status": "pending_approval",
+      "affiliateUrl": "",
+      "fallbackUrl": "https://www.vultr.com/?utm_source=signalbench&utm_medium=referral"
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "category": "llm-gateway",
+      "commissionModel": "reference_benchmark",
+      "status": "active_reference",
+      "affiliateUrl": "",
+      "fallbackUrl": "https://openrouter.ai/?utm_source=signalbench&utm_medium=referral"
+    },
+    "cloudflare": {
+      "name": "Cloudflare",
+      "category": "edge-infra",
+      "commissionModel": "reference_benchmark",
+      "status": "active_reference",
+      "affiliateUrl": "",
+      "fallbackUrl": "https://www.cloudflare.com/?utm_source=signalbench&utm_medium=referral"
+    }
+  }
+}

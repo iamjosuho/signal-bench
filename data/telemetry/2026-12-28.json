@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-28",
+  "collectedAt": "2026-12-28T06:39:24.824Z",
+  "publishedPostsCount": 0,
+  "publishedSocialCount": 0,
+  "tracker": {
+    "ok": false,
+    "skipped": true,
+    "reason": "missing_tracker_token",
+    "byPost": {},
+    "byTool": {},
+    "totalClicks": 0
+  },
+  "devto": {
+    "ok": false,
+    "skipped": true,
+    "reason": "missing_devto_api_key",
+    "articles": []
+  },
+  "bluesky": {
+    "ok": false,
+    "skipped": true,
+    "reason": "missing_bluesky_handle",
+    "posts": []
+  }
+}

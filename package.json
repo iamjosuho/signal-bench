@@ -1,0 +1,15 @@
+{
+  "name": "signal-bench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "collect:snapshot": "node scripts/collect-snapshot.mjs",
+    "collect:telemetry": "node scripts/collect-telemetry.mjs",
+    "ledger:update": "node scripts/update-ledger.mjs",
+    "validate": "node scripts/validate-cycle.mjs",
+    "build": "node scripts/build-site.mjs",
+    "publish": "node scripts/publish-channels.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  }
+}

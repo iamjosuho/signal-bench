@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-28",
+  "totalCycles": 0,
+  "policy": {
+    "algorithm": "ucb1",
+    "explorationConstant": 1.414,
+    "retireAfterZeroClickTrials": 5
+  },
+  "arms": {
+    "llm-price-diffs": {
+      "label": "Daily LLM API Price Drops & Token Value Rankings",
+      "status": "active",
+      "trials": 0,
+      "views": 0,
+      "outboundClicks": 0,
+      "conversions": 0,
+      "estimatedRevenueUsd": 0,
+      "ucbScore": 999,
+      "primaryTools": [
+        "openrouter",
+        "runpod",
+        "digitalocean"
+      ]
+    },
+    "gpu-cloud-value": {
+      "label": "Self-Hosted Open Model vs API Cost & Cloud GPU Breakdowns",
+      "status": "active",
+      "trials": 0,
+      "views": 0,
+      "outboundClicks": 0,
+      "conversions": 0,
+      "estimatedRevenueUsd": 0,
+      "ucbScore": 999,
+      "primaryTools": [
+        "runpod",
+        "vultr",
+        "digitalocean"
+      ]
+    },
+    "ai-voice-audio-stack": {
+      "label": "AI Voice, TTS & Agent Audio Latency/Cost Comparisons",
+      "status": "active",
+      "trials": 0,
+      "views": 0,
+      "outboundClicks": 0,
+      "conversions": 0,
+      "estimatedRevenueUsd": 0,
+      "ucbScore": 999,
+      "primaryTools": [
+        "elevenlabs",
+        "cloudflare",
+        "digitalocean"
+      ]
+    },
+    "dev-infra-cost-radar": {
+      "label": "Indie & AI Stack Hosting Cost Benchmarks (Zero-to-Scale)",
+      "status": "active",
+      "trials": 0,
+      "views": 0,
+      "outboundClicks": 0,
+      "conversions": 0,
+      "estimatedRevenueUsd": 0,
+      "ucbScore": 999,
+      "primaryTools": [
+        "digitalocean",
+        "vultr",
+        "cloudflare"
+      ]
+    }
+  },
+  "history": []
+}

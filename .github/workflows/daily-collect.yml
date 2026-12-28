@@ -1,0 +1,43 @@
+name: Daily Data and Telemetry Collection
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Collect live market snapshot
+        run: npm run collect:snapshot
+
+      - name: Collect channel and click telemetry
+        env:
+          TRACKER_BASE_URL: ${{ vars.TRACKER_BASE_URL }}
+          STATS_API_TOKEN: ${{ secrets.STATS_API_TOKEN }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
+        run: npm run collect:telemetry
+
+      - name: Recompute bandit ledger
+        run: npm run ledger:update
+
+      - name: Commit updated data and ledger
+        run: |
+          git config user.name "signal-bench-bot"
+          git config user.email "signal-bench-bot@users.noreply.github.com"
+          git add data/snapshots data/telemetry state/ledger.json
+          git diff --cached --quiet || git commit -m "chore(data): daily snapshot and telemetry"
+          git push
