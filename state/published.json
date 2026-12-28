@@ -10,6 +10,13 @@
     }
   },
   "social": {
-    "2026-12-28-1m-context-llm-pricing-breakdown": {}
+    "2026-12-28-1m-context-llm-pricing-breakdown": {
+      "bluesky": {
+        "status": "published",
+        "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5plko4oaj23",
+        "cid": "bafyreidudyqmkltfk7ob5mnj7vybt7irtli34qkb4onr3c6uhjkhtwmzzm",
+        "publishedAt": "2026-12-28T07:11:17.468Z"
+      }
+    }
   }
 }
