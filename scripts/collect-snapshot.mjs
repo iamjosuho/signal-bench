@@ -89,11 +89,12 @@ async function fetchHackerNewsSignals() {
   const queries = ['LLM pricing', 'GPU cloud', 'ElevenLabs', 'AI agent'];
   const items = [];
   const seen = new Set();
+  const thirtyDaysAgo = Math.floor(Date.now() / 1000) - 30 * 86400;
 
   for (const query of queries) {
     try {
       const encoded = encodeURIComponent(query);
-      const url = `https://hn.algolia.com/api/v1/search?query=${encoded}&tags=story&hitsPerPage=8&numericFilters=points>20`;
+      const url = `https://hn.algolia.com/api/v1/search_by_date?query=${encoded}&tags=story&hitsPerPage=8&numericFilters=points>15,created_at_i>${thirtyDaysAgo}`;
       const data = await fetchJsonWithTimeout(url, 15000);
       const hits = Array.isArray(data?.hits) ? data.hits : [];
       for (const hit of hits) {

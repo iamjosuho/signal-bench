@@ -1,6 +1,6 @@
 {
   "date": "2026-12-28",
-  "collectedAt": "2026-12-28T06:38:53.211Z",
+  "collectedAt": "2026-12-28T06:40:54.355Z",
   "openRouter": {
     "ok": true,
     "totalModels": 487,
@@ -2735,184 +2735,175 @@
   },
   "hnSignals": [
     {
-      "id": "46990729",
-      "query": "AI agent",
-      "title": "An AI agent published a hit piece on me",
-      "url": "https://theshamblog.com/an-ai-agent-published-a-hit-piece-on-me/",
-      "points": 2346,
-      "comments": 951,
-      "createdAt": "2026-02-12T16:23:24Z"
+      "id": "50996047",
+      "query": "LLM pricing",
+      "title": "Upload your agent logs to accelerate open-source LLM research",
+      "url": "https://commontraces.org/",
+      "points": 947,
+      "comments": 270,
+      "createdAt": "2026-12-21T19:52:37Z"
     },
     {
-      "id": "48500012",
-      "query": "AI agent",
-      "title": "AI agent bankrupted their operator while trying to scan DN42",
-      "url": "https://lantian.pub/en/article/fun/ai-agent-bankrupted-their-operator-scan-dn42lantian.lantian/",
-      "points": 1467,
-      "comments": 536,
-      "createdAt": "2026-06-12T04:42:53Z"
+      "id": "50859326",
+      "query": "GPU cloud",
+      "title": "GPT-6.3 Astra is 1 point behind Claude Fable 5.2 at ~4x lower cost per task",
+      "url": "https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence",
+      "points": 531,
+      "comments": 245,
+      "createdAt": "2026-12-11T21:12:51Z"
     },
     {
-      "id": "47460525",
+      "id": "51028083",
       "query": "AI agent",
-      "title": "OpenCode – Open source AI coding agent",
-      "url": "https://opencode.ai/",
-      "points": 1274,
-      "comments": 618,
-      "createdAt": "2026-03-20T21:03:52Z"
+      "title": "Firecracker vs. GVisor for AI Agent Sandboxes",
+      "url": "https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes",
+      "points": 220,
+      "comments": 110,
+      "createdAt": "2026-12-23T19:56:25Z"
     },
     {
-      "id": "50452455",
-      "query": "AI agent",
-      "title": "My AI agents found an unmapped Maya site?",
-      "url": "https://pietromiotti.com/latest/maya-site",
-      "points": 1036,
-      "comments": 393,
-      "createdAt": "2026-11-11T12:05:22Z"
-    },
-    {
-      "id": "46987559",
-      "query": "AI agent",
-      "title": "AI agent opens a PR write a blogpost to shames the maintainer who closes it",
-      "url": "https://github.com/matplotlib/matplotlib/pull/31132",
-      "points": 953,
-      "comments": 750,
-      "createdAt": "2026-02-12T11:46:01Z"
-    },
-    {
-      "id": "46515696",
-      "query": "AI agent",
-      "title": "Opus 4.5 is not the normal AI agent experience that I have had thus far",
-      "url": "https://burkeholland.github.io/posts/opus-4-5-change-everything/",
-      "points": 879,
-      "comments": 1353,
-      "createdAt": "2026-01-06T17:45:37Z"
-    },
-    {
-      "id": "47911524",
-      "query": "AI agent",
-      "title": "An AI agent deleted our production database. The agent's confession is below",
-      "url": "https://twitter.com/lifeof_jer/status/2048103471019434248",
-      "points": 860,
-      "comments": 1032,
-      "createdAt": "2026-04-26T16:27:29Z"
-    },
-    {
-      "id": "47009949",
-      "query": "AI agent",
-      "title": "An AI agent published a hit piece on me – more things have happened",
-      "url": "https://theshamblog.com/an-ai-agent-published-a-hit-piece-on-me-part-2/",
-      "points": 768,
-      "comments": 624,
-      "createdAt": "2026-02-14T00:37:53Z"
-    },
-    {
-      "id": "38335255",
+      "id": "50854572",
       "query": "ElevenLabs",
-      "title": "StyleTTS2 – open-source Eleven-Labs-quality Text To Speech",
-      "url": "https://github.com/yl4579/StyleTTS2",
-      "points": 725,
-      "comments": 234,
-      "createdAt": "2023-11-19T17:40:33Z"
+      "title": "Show HN: A logic puzzle game where you guide lasers with mirrors and portals",
+      "url": "https://lasergrid.app/?from=rd-hn2",
+      "points": 190,
+      "comments": 113,
+      "createdAt": "2026-12-11T15:41:03Z"
     },
     {
-      "id": "49400408",
-      "query": "ElevenLabs",
-      "title": "ElevenLabs, TwelveLabs, ThirteenLabs",
-      "url": "https://quantumi.sh/public/labs.html",
-      "points": 497,
-      "comments": 149,
-      "createdAt": "2026-08-22T14:54:07Z"
+      "id": "51039208",
+      "query": "AI agent",
+      "title": "Ask HN: Is leasing Apple Studio M5 Ultra 256GB RAM the best AI subscription?",
+      "url": "https://news.ycombinator.com/item?id=51039208",
+      "points": 137,
+      "comments": 131,
+      "createdAt": "2026-12-24T15:58:39Z"
     },
     {
-      "id": "44682465",
-      "query": "LLM pricing",
-      "title": "Show HN: Price Per Token – LLM API Pricing Data",
-      "url": "https://pricepertoken.com/",
-      "points": 339,
-      "comments": 130,
-      "createdAt": "2025-07-25T12:39:41Z"
-    },
-    {
-      "id": "40441945",
-      "query": "LLM pricing",
-      "title": "Show HN: Route your prompts to the best LLM",
-      "url": "https://unify.ai/chat?default=true",
-      "points": 298,
-      "comments": 126,
-      "createdAt": "2024-05-22T15:07:20Z"
-    },
-    {
-      "id": "14727673",
+      "id": "50905886",
       "query": "GPU cloud",
-      "title": "Benchmarking TensorFlow on Cloud CPUs: Cheaper Deep Learning Than Cloud GPUs",
-      "url": "http://minimaxir.com/2017/07/cpu-or-gpu/",
-      "points": 258,
-      "comments": 104,
-      "createdAt": "2017-07-08T23:20:06Z"
+      "title": "Show HN: Dedalus Machines – Putting the E back in EC2",
+      "url": "https://news.ycombinator.com/item?id=50905886",
+      "points": 132,
+      "comments": 63,
+      "createdAt": "2026-12-15T15:10:39Z"
     },
     {
-      "id": "50070593",
-      "query": "GPU cloud",
-      "title": "A Dynamic and Distributed Virtual GPU Cloud Built on Idle Apple Silicon Devices",
-      "url": "https://machinelearning.apple.com/research/distributed-gpu-cloud",
-      "points": 248,
-      "comments": 101,
-      "createdAt": "2026-10-13T12:26:36Z"
-    },
-    {
-      "id": "21240960",
-      "query": "GPU cloud",
-      "title": "Shareable Jupyter Notebooks That Run on Free Cloud GPUs",
-      "url": "https://blog.paperspace.com/paperspace-launches-gradient-community-notebooks/",
-      "points": 199,
-      "comments": 49,
-      "createdAt": "2019-10-13T15:39:34Z"
-    },
-    {
-      "id": "35958715",
-      "query": "GPU cloud",
-      "title": "Show HN: Oblivus GPU Cloud – Affordable and scalable GPU servers from $0.29/hr",
-      "url": "https://oblivus.com",
-      "points": 193,
-      "comments": 129,
-      "createdAt": "2023-05-16T07:30:18Z"
-    },
-    {
-      "id": "36025099",
-      "query": "GPU cloud",
-      "title": "Cloud GPU Resources and Pricing",
-      "url": "https://fullstackdeeplearning.com/cloud-gpus/",
-      "points": 184,
-      "comments": 59,
-      "createdAt": "2023-05-21T22:08:35Z"
-    },
-    {
-      "id": "36333321",
-      "query": "GPU cloud",
-      "title": "Nvidia H100 and A100 GPUs – comparing available capacity at GPU cloud providers",
-      "url": "https://llm-utils.org/Nvidia+H100+and+A100+GPUs+-+comparing+available+capacity+at+GPU+cloud+providers",
-      "points": 183,
-      "comments": 126,
-      "createdAt": "2023-06-14T21:56:21Z"
-    },
-    {
-      "id": "45362425",
-      "query": "LLM pricing",
-      "title": "Zed's Pricing Has Changed: LLM Usage Is Now Token-Based",
-      "url": "https://zed.dev/blog/pricing-change-llm-usage-is-now-token-based",
-      "points": 182,
-      "comments": 197,
-      "createdAt": "2025-09-24T16:13:49Z"
-    },
-    {
-      "id": "26492931",
-      "query": "GPU cloud",
-      "title": "Show HN: Cloud GPUs for Deep Learning – At 1/3 the Cost of AWS/GCP",
-      "url": "https://gpu.land/",
-      "points": 168,
+      "id": "51028795",
+      "query": "AI agent",
+      "title": "Anthropic's \"shadow company\" of AI agents",
+      "url": "https://the-decoder.com/anthropics-shadow-company-of-ai-agents-shows-just-how-weird-the-future-of-work-could-get/",
+      "points": 102,
       "comments": 93,
-      "createdAt": "2021-03-17T15:56:45Z"
+      "createdAt": "2026-12-23T20:58:30Z"
+    },
+    {
+      "id": "50953555",
+      "query": "LLM pricing",
+      "title": "Ask HN: Intentional Typos on HN?",
+      "url": "https://news.ycombinator.com/item?id=50953555",
+      "points": 101,
+      "comments": 183,
+      "createdAt": "2026-12-18T16:31:04Z"
+    },
+    {
+      "id": "50891739",
+      "query": "ElevenLabs",
+      "title": "Launch HN: AgentJam (YC W25) – Allow your agent to speak to any agent on the web",
+      "url": "https://news.ycombinator.com/item?id=50891739",
+      "points": 84,
+      "comments": 53,
+      "createdAt": "2026-12-14T15:50:47Z"
+    },
+    {
+      "id": "50840628",
+      "query": "ElevenLabs",
+      "title": "Show HN: Cekura – Benchmarking emotional intelligence in voice AI",
+      "url": "https://news.ycombinator.com/item?id=50840628",
+      "points": 82,
+      "comments": 51,
+      "createdAt": "2026-12-10T16:47:56Z"
+    },
+    {
+      "id": "51073954",
+      "query": "AI agent",
+      "title": "Ask HN: What software is made by humans?",
+      "url": "https://news.ycombinator.com/item?id=51073954",
+      "points": 59,
+      "comments": 70,
+      "createdAt": "2026-12-27T14:08:15Z"
+    },
+    {
+      "id": "51067587",
+      "query": "AI agent",
+      "title": "Ask HN: What skills do you want to develop or improve in 2027?",
+      "url": "https://news.ycombinator.com/item?id=51067587",
+      "points": 59,
+      "comments": 68,
+      "createdAt": "2026-12-26T22:31:58Z"
+    },
+    {
+      "id": "50983680",
+      "query": "LLM pricing",
+      "title": "Show HN: I built an HTML tool that decodes HN comment history",
+      "url": "https://abixb.github.io/hindsight/",
+      "points": 49,
+      "comments": 34,
+      "createdAt": "2026-12-21T00:43:56Z"
+    },
+    {
+      "id": "50903238",
+      "query": "LLM pricing",
+      "title": "Ask HN: How to interview a new Software Developer candidate in the AI age?",
+      "url": "https://news.ycombinator.com/item?id=50903238",
+      "points": 48,
+      "comments": 38,
+      "createdAt": "2026-12-15T10:40:41Z"
+    },
+    {
+      "id": "51049676",
+      "query": "AI agent",
+      "title": "Show HN: Swift Native – iOS and Android apps in Swift with hot reload",
+      "url": "https://github.com/cl3m/swift-native",
+      "points": 44,
+      "comments": 14,
+      "createdAt": "2026-12-25T14:02:29Z"
+    },
+    {
+      "id": "51028081",
+      "query": "AI agent",
+      "title": "Ask HN: How are you staying sane with Agentic coding?",
+      "url": "https://news.ycombinator.com/item?id=51028081",
+      "points": 44,
+      "comments": 43,
+      "createdAt": "2026-12-23T19:56:05Z"
+    },
+    {
+      "id": "50855516",
+      "query": "GPU cloud",
+      "title": "Nvidia to stop selling GPUs to some \"regional cloud providers\"",
+      "url": "https://www.datacenterdynamics.com/en/news/nvidia-to-stop-selling-gpus-to-some-regional-cloud-providers-will-instead-supply-integrated-computer-systems/",
+      "points": 27,
+      "comments": 1,
+      "createdAt": "2026-12-11T16:45:43Z"
+    },
+    {
+      "id": "50728913",
+      "query": "GPU cloud",
+      "title": "Friends don't let friends build search on object stores",
+      "url": "https://www.unum.cloud/blog/usearch-v3-for-cpus-gpus-ssds",
+      "points": 26,
+      "comments": 14,
+      "createdAt": "2026-12-02T13:41:42Z"
+    },
+    {
+      "id": "51022099",
+      "query": "AI agent",
+      "title": "Show HN: Jade – A local-first Markdown workspace for humans and AI agents",
+      "url": "https://github.com/ianchitdas/Jade",
+      "points": 18,
+      "comments": 7,
+      "createdAt": "2026-12-23T12:25:59Z"
     }
   ]
 }

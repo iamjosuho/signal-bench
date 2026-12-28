@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-28",
+  "postSlug": "2026-12-28-1m-context-llm-pricing-breakdown",
+  "bluesky": {
+    "text": "Automated LLM pricing snapshot (Dec 28, 2026 across 487 live models): 1M+ context pricing now spans $0.02/1M (DeepSeek V4.1 Flash) to $40/1M (GPT-6.2 Cyber) — a 2,000x spread. Full breakdown table: https://signal-bench.pages.dev/posts/2026-12-28-1m-context-llm-pricing-breakdown/"
+  },
+  "threads": {
+    "text": "Automated daily LLM pricing radar (Dec 28, 2026, 487 live models):\n\n1M+ context windows now range from $0.02/$0.10 per 1M tokens (DeepSeek V4.1 Flash) and $0.05/$0.25 with 4M context (SubQ Savant 1.5), up to $2/$10 (Claude Sonnet 5.6) and $40/$200 (GPT-6.2 Cyber).\n\nFull 12-model cost table and routing math: https://signal-bench.pages.dev/posts/2026-12-28-1m-context-llm-pricing-breakdown/"
+  }
+}

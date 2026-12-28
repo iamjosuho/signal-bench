@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updatedAt": "2026-12-28",
-  "totalCycles": 0,
+  "totalCycles": 1,
   "policy": {
     "algorithm": "ucb1",
     "explorationConstant": 1.414,
@@ -11,12 +11,12 @@
     "llm-price-diffs": {
       "label": "Daily LLM API Price Drops & Token Value Rankings",
       "status": "active",
-      "trials": 0,
+      "trials": 1,
       "views": 0,
       "outboundClicks": 0,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 999,
+      "ucbScore": 1.1772,
       "primaryTools": [
         "openrouter",
         "runpod",
