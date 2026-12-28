@@ -5,4 +5,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "signal-bench-clicks"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "9c3b9eb0-72d7-4080-9451-1320b4c479b4"

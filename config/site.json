@@ -2,7 +2,7 @@
   "brandName": "SignalBench",
   "tagline": "Automated Daily Pricing Diffs, Tool Benchmarks & Developer Stack Radar",
   "siteBaseUrl": "https://signal-bench.pages.dev",
-  "trackerBaseUrl": "https://signal-bench-tracker.workers.dev",
+  "trackerBaseUrl": "https://signal-bench-tracker.j5201314peter.workers.dev",
   "maxPostsPerDay": 1,
   "maxSocialsPerDay": 2,
   "minPostWordCount": 350,
