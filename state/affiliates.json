@@ -5,8 +5,8 @@
       "name": "ElevenLabs",
       "category": "ai-voice",
       "commissionModel": "22% recurring (12 mo, 90d cookie)",
-      "status": "pending_approval",
-      "affiliateUrl": "",
+      "status": "active",
+      "affiliateUrl": "https://try.elevenlabs.io/qaidnxzm5q78",
       "fallbackUrl": "https://elevenlabs.io/?utm_source=signalbench&utm_medium=referral"
     },
     "digitalocean": {
