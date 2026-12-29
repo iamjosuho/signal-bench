@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28",
-  "totalCycles": 1,
+  "updatedAt": "2026-12-29",
+  "totalCycles": 2,
   "policy": {
     "algorithm": "ucb1",
     "explorationConstant": 1.414,
@@ -16,7 +16,7 @@
       "outboundClicks": 0,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 1.1772,
+      "ucbScore": 1.4821,
       "primaryTools": [
         "openrouter",
         "runpod",
@@ -41,12 +41,12 @@
     "ai-voice-audio-stack": {
       "label": "AI Voice, TTS & Agent Audio Latency/Cost Comparisons",
       "status": "active",
-      "trials": 0,
+      "trials": 1,
       "views": 0,
       "outboundClicks": 0,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 999,
+      "ucbScore": 1.4821,
       "primaryTools": [
         "elevenlabs",
         "cloudflare",
