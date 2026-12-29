@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extractGoSlugs, validatePostDocument, validateSocialPayload } from './validate-cycle.mjs';
+import { isLikelyBotRequest } from '../worker/src/index.js';
 
 const SITE_CONFIG = {
   minPostWordCount: 20,
@@ -89,4 +90,39 @@ test('validateSocialPayload enforces bluesky 300-char limit and tool registry', 
     validToolSlugs: VALID_TOOLS
   });
   assert.ok(invalidErrors.some((e) => e.includes('300 characters')));
+});
+
+test('isLikelyBotRequest filters crawlers, HEAD, and prefetch requests while allowing browsers', () => {
+  const browserReq = new Request('https://example.com/go/elevenlabs', {
+    method: 'GET',
+    headers: {
+      'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+    }
+  });
+  const headReq = new Request('https://example.com/go/elevenlabs', {
+    method: 'HEAD',
+    headers: {
+      'user-agent': 'Mozilla/5.0 Chrome/131.0.0.0',
+      accept: 'text/html'
+    }
+  });
+  const botReq = new Request('https://example.com/go/elevenlabs', {
+    method: 'GET',
+    headers: {
+      'user-agent': 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)',
+      accept: 'text/html'
+    }
+  });
+  const curlReq = new Request('https://example.com/go/elevenlabs', {
+    method: 'GET',
+    headers: {
+      'user-agent': 'curl/8.7.1',
+      accept: '*/*'
+    }
+  });
+  assert.equal(isLikelyBotRequest(browserReq), false);
+  assert.equal(isLikelyBotRequest(headReq), true);
+  assert.equal(isLikelyBotRequest(botReq), true);
+  assert.equal(isLikelyBotRequest(curlReq), true);
 });

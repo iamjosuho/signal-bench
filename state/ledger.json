@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "totalCycles": 2,
   "policy": {
     "algorithm": "ucb1",
@@ -13,10 +13,10 @@
       "status": "active",
       "trials": 1,
       "views": 0,
-      "outboundClicks": 43,
+      "outboundClicks": 0,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 27.2821,
+      "ucbScore": 1.4821,
       "primaryTools": [
         "openrouter",
         "runpod",
@@ -43,10 +43,10 @@
       "status": "active",
       "trials": 1,
       "views": 0,
-      "outboundClicks": 46,
+      "outboundClicks": 0,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 29.0821,
+      "ucbScore": 1.4821,
       "primaryTools": [
         "elevenlabs",
         "cloudflare",

@@ -2,7 +2,7 @@ name: Daily Data and Telemetry Collection
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '17 23 * * *'
   workflow_dispatch:
 
 permissions:

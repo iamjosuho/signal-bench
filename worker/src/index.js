@@ -1,4 +1,7 @@
-import affiliatesData from './affiliates.generated.json';
+import affiliatesData from './affiliates.generated.json' with { type: 'json' };
+
+const BOT_USER_AGENT_PATTERN =
+  /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|twitterbot|slackbot|discordbot|telegrambot|whatsapp|preview|curl|wget|python|httpie|axios|go-http|okhttp|headless|lighthouse|ahrefs|semrush|mj12bot|dotbot|bytespider|gptbot|claudebot|bingpreview|embedly|linkedinbot|mastodon|bluesky|cardyb|forem|linkchecker|uptime|monitor|scanner|scrapy/i;
 
 function resolveTargetUrl(slug) {
   const tool = affiliatesData?.tools?.[slug];
@@ -16,9 +19,35 @@ function sanitizeParam(value, fallback) {
   return cleaned || fallback;
 }
 
+export function isLikelyBotRequest(request) {
+  if (request.method !== 'GET') {
+    return true;
+  }
+  const userAgent = request.headers.get('user-agent') || '';
+  if (userAgent.length < 15 || BOT_USER_AGENT_PATTERN.test(userAgent)) {
+    return true;
+  }
+  const purpose = (request.headers.get('sec-purpose') || request.headers.get('purpose') || '').toLowerCase();
+  if (purpose.includes('prefetch') || purpose.includes('preview')) {
+    return true;
+  }
+  const accept = (request.headers.get('accept') || '').toLowerCase();
+  if (!accept.includes('text/html') && !accept.includes('application/xhtml')) {
+    return true;
+  }
+  return false;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /go/\nDisallow: /api/\n', {
+        status: 200,
+        headers: { 'content-type': 'text/plain; charset=utf-8' }
+      });
+    }
 
     if (url.pathname === '/health') {
       return Response.json({ ok: true, toolsCount: Object.keys(affiliatesData?.tools || {}).length });
@@ -36,7 +65,7 @@ export default {
       const country = sanitizeParam(request.cf?.country, 'XX');
       const createdAt = new Date().toISOString();
 
-      if (env.DB) {
+      if (env.DB && !isLikelyBotRequest(request)) {
         ctx.waitUntil(
           env.DB.prepare(
             'INSERT INTO clicks (slug, src, post, country, created_at) VALUES (?1, ?2, ?3, ?4, ?5)'
