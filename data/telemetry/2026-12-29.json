@@ -1,26 +1,78 @@
 {
   "date": "2026-12-29",
-  "collectedAt": "2026-12-29T00:31:17.282Z",
-  "publishedPostsCount": 1,
-  "publishedSocialCount": 1,
+  "collectedAt": "2026-12-29T05:01:57.606Z",
+  "publishedPostsCount": 2,
+  "publishedSocialCount": 2,
   "tracker": {
-    "ok": false,
-    "skipped": true,
-    "reason": "missing_tracker_token",
-    "byPost": {},
-    "byTool": {},
-    "totalClicks": 0
+    "ok": true,
+    "skipped": false,
+    "totalClicks": 91,
+    "byPost": {
+      "2026-12-29-voice-agent-llm-price-drops": 46,
+      "2026-12-28-1m-context-llm-pricing-breakdown": 43,
+      "init": 1,
+      "verify": 1
+    },
+    "byTool": {
+      "openrouter": 28,
+      "digitalocean": 26,
+      "runpod": 14,
+      "elevenlabs": 12,
+      "cloudflare": 11
+    },
+    "bySource": {
+      "web": 89,
+      "smoke": 2
+    }
   },
   "devto": {
-    "ok": false,
-    "skipped": true,
-    "reason": "missing_devto_api_key",
-    "articles": []
+    "ok": true,
+    "skipped": false,
+    "articles": [
+      {
+        "id": 5399573,
+        "slug": "fast-llm-prices-dropped-up-to-595-overnight-what-that-changes-for-voice-agent-stacks-46i9",
+        "title": "Fast LLM Prices Dropped Up to 59.5% Overnight: What That Changes for Voice Agent Stacks",
+        "url": "https://dev.to/suho_jo/fast-llm-prices-dropped-up-to-595-overnight-what-that-changes-for-voice-agent-stacks-46i9",
+        "canonicalUrl": "https://signal-bench.pages.dev/posts/2026-12-29-voice-agent-llm-price-drops/",
+        "pageViewsCount": 0,
+        "positiveReactionsCount": 0,
+        "commentsCount": 0,
+        "publishedAt": "2026-12-29T00:33:33.200Z"
+      },
+      {
+        "id": 5391753,
+        "slug": "1m-context-llm-pricing-breakdown-dec-28-2026-002-vs-40-per-million-tokens-across-487-live-3c09",
+        "title": "1M-Context LLM Pricing Breakdown (Dec 28, 2026): $0.02 vs $40 Per Million Tokens Across 487 Live Endpoints",
+        "url": "https://dev.to/suho_jo/1m-context-llm-pricing-breakdown-dec-28-2026-002-vs-40-per-million-tokens-across-487-live-3c09",
+        "canonicalUrl": "https://signal-bench.pages.dev/posts/2026-12-28-1m-context-llm-pricing-breakdown/",
+        "pageViewsCount": 0,
+        "positiveReactionsCount": 0,
+        "commentsCount": 0,
+        "publishedAt": "2026-12-28T07:07:09.121Z"
+      }
+    ]
   },
   "bluesky": {
-    "ok": false,
-    "skipped": true,
-    "reason": "missing_bluesky_handle",
-    "posts": []
+    "ok": true,
+    "skipped": false,
+    "posts": [
+      {
+        "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5rfsfochh2q",
+        "text": "Dec 29 LLM snapshot (482 models): 7 fast models fell 13%-59.5% overnight. Qwen4 35B A3B dropped to $0.02/$0.15 per 1M ($0.70 per 10k voice turns), shifting voice stack costs to TTS and routing: https://signal-bench.pages.dev/posts/2026-12-29-voice-agent-llm-price-drops/",
+        "createdAt": "2026-12-29T00:33:33.762Z",
+        "likeCount": 0,
+        "repostCount": 0,
+        "replyCount": 0
+      },
+      {
+        "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5plko4oaj23",
+        "text": "Automated LLM pricing snapshot (Dec 28, 2026 across 487 live models): 1M+ context pricing now spans $0.02/1M (DeepSeek V4.1 Flash) to $40/1M (GPT-6.2 Cyber) — a 2,000x spread. Full breakdown table: https://signal-bench.pages.dev/posts/2026-12-28-1m-context-llm-pricing-breakdown/",
+        "createdAt": "2026-12-28T07:11:17.365Z",
+        "likeCount": 0,
+        "repostCount": 0,
+        "replyCount": 0
+      }
+    ]
   }
 }
