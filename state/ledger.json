@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updatedAt": "2026-12-30",
-  "totalCycles": 2,
+  "totalCycles": 3,
   "policy": {
     "algorithm": "ucb1",
     "explorationConstant": 1.414,
@@ -16,7 +16,7 @@
       "outboundClicks": 0,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 1.4821,
+      "ucbScore": 1.6649,
       "primaryTools": [
         "openrouter",
         "runpod",
@@ -26,12 +26,12 @@
     "gpu-cloud-value": {
       "label": "Self-Hosted Open Model vs API Cost & Cloud GPU Breakdowns",
       "status": "active",
-      "trials": 0,
+      "trials": 1,
       "views": 0,
       "outboundClicks": 0,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 999,
+      "ucbScore": 1.6649,
       "primaryTools": [
         "runpod",
         "vultr",
@@ -46,7 +46,7 @@
       "outboundClicks": 0,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 1.4821,
+      "ucbScore": 1.6649,
       "primaryTools": [
         "elevenlabs",
         "cloudflare",

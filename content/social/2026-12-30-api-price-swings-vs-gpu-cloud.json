@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-30",
+  "postSlug": "2026-12-30-api-price-swings-vs-gpu-cloud",
+  "bluesky": {
+    "text": "Dec 30 LLM diff (482 models): 7 endpoints jumped 4.2%-160%. qwen4-35b-a3b reversed +147% to $0.06/$0.36 per 1M; deepseek-v4.1-flash-1214 fell to $0.015/$0.06 (under :batch). API routing vs cloud GPUs: https://signal-bench.pages.dev/posts/2026-12-30-api-price-swings-vs-gpu-cloud/"
+  },
+  "threads": {
+    "text": "Automated Dec 30 diff across 482 live LLM endpoints:\n\n7 models jumped 4.2% to 160% overnight:\n- inkling-2-small: $0.19/$1.50 per 1M (+160%)\n- qwen4-35b-a3b: $0.06/$0.36 (+147.06%)\n- glm-5.2: $0.065/$5.20 (+73.19%)\n\nAt the same time, deepseek-v4.1-flash-1214 dropped to $0.015/$0.06, beating its own :batch endpoint ($0.038/$0.135).\n\nWhen to route APIs vs move to fixed-cost cloud GPUs: https://signal-bench.pages.dev/posts/2026-12-30-api-price-swings-vs-gpu-cloud/"
+  }
+}
