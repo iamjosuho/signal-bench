@@ -33,19 +33,45 @@ function normalizePerMillion(pricePerToken) {
   return Number((numeric * 1_000_000).toFixed(4));
 }
 
+// OpenRouter reports whichever rate applies at request time. Some models have a standing
+// time-of-day schedule, so two runs at different hours see different "prices" with no
+// repricing. Record the schedule and use its highest rate as the standard price.
+export function resolvePricing(pricing) {
+  const live = { p: normalizePerMillion(pricing?.prompt), c: normalizePerMillion(pricing?.completion) };
+  const tod = (Array.isArray(pricing?.overrides) ? pricing.overrides : [])
+    .filter((o) => o.utc_start !== undefined || o.utc_end !== undefined || o.utc_days !== undefined)
+    .map((o) => ({
+      p: normalizePerMillion(o.prompt ?? pricing.prompt),
+      c: normalizePerMillion(o.completion ?? pricing.completion),
+      ...(o.utc_days ? { utcDays: o.utc_days } : {}),
+      ...(o.utc_start !== undefined ? { utcStart: o.utc_start } : {}),
+      ...(o.utc_end !== undefined ? { utcEnd: o.utc_end } : {})
+    }))
+    .filter((o) => o.p !== null && o.c !== null);
+  if (live.p === null || live.c === null || tod.length === 0) {
+    return { ...live, tod: [] };
+  }
+  const standard = [live, ...tod].reduce((max, o) => (o.p + o.c > max.p + max.c ? o : max));
+  return { p: standard.p, c: standard.c, tod };
+}
+
 async function fetchOpenRouterModels() {
   try {
     const payload = await fetchJsonWithTimeout('https://openrouter.ai/api/v1/models');
     const rawModels = Array.isArray(payload?.data) ? payload.data : [];
     const models = rawModels
-      .map((item) => ({
-        id: String(item.id || ''),
-        name: String(item.name || item.id || ''),
-        created: Number(item.created || 0),
-        contextLength: Number(item.context_length || 0),
-        promptPer1M: normalizePerMillion(item.pricing?.prompt),
-        completionPer1M: normalizePerMillion(item.pricing?.completion)
-      }))
+      .map((item) => {
+        const { p, c, tod } = resolvePricing(item.pricing);
+        return {
+          id: String(item.id || ''),
+          name: String(item.name || item.id || ''),
+          created: Number(item.created || 0),
+          contextLength: Number(item.context_length || 0),
+          promptPer1M: p,
+          completionPer1M: c,
+          ...(tod.length > 0 ? { timeOfDayRates: tod } : {})
+        };
+      })
       .filter((item) => item.id && item.promptPer1M !== null && item.completionPer1M !== null);
 
     const paidModels = models.filter((m) => m.promptPer1M > 0 || m.completionPer1M > 0);
@@ -68,7 +94,15 @@ async function fetchOpenRouterModels() {
       newestModels,
       cheapestPaid,
       priceIndex: Object.fromEntries(
-        models.map((m) => [m.id, { p: m.promptPer1M, c: m.completionPer1M, ctx: m.contextLength }])
+        models.map((m) => [
+          m.id,
+          {
+            p: m.promptPer1M,
+            c: m.completionPer1M,
+            ctx: m.contextLength,
+            ...(m.timeOfDayRates ? { tod: m.timeOfDayRates } : {})
+          }
+        ])
       )
     };
   } catch (error) {
@@ -137,7 +171,7 @@ async function loadPreviousSnapshot(today) {
   }
 }
 
-function computeModelDiffs(currentIndex, previousIndex) {
+export function computeModelDiffs(currentIndex, previousIndex) {
   if (!previousIndex || Object.keys(previousIndex).length === 0) {
     return {
       newModels: [],
@@ -156,7 +190,9 @@ function computeModelDiffs(currentIndex, previousIndex) {
       newModels.push({ id, promptPer1M: cur.p, completionPer1M: cur.c, contextLength: cur.ctx });
       continue;
     }
-    if (prev.p !== cur.p || prev.c !== cur.c) {
+    // Snapshots taken before schedules were recorded hold whichever rate was live at the time.
+    const prevWasScheduledRate = !prev.tod && (cur.tod || []).some((o) => o.p === prev.p && o.c === prev.c);
+    if (!prevWasScheduledRate && (prev.p !== cur.p || prev.c !== cur.c)) {
       const prevTotal = prev.p + prev.c;
       const curTotal = cur.p + cur.c;
       const pctDelta = prevTotal > 0 ? Number((((curTotal - prevTotal) / prevTotal) * 100).toFixed(2)) : null;
@@ -186,9 +222,32 @@ function computeModelDiffs(currentIndex, previousIndex) {
   };
 }
 
+// The first good snapshot of a day is final, because articles cite it. Only a snapshot whose
+// price fetch failed may be replaced.
+export async function readFinalSnapshot(targetPath) {
+  let raw;
+  try {
+    raw = await fs.readFile(targetPath, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return null;
+    }
+    throw error;
+  }
+  const snapshot = JSON.parse(raw);
+  return snapshot.openRouter?.ok ? snapshot : null;
+}
+
 async function main() {
   const today = getTodayDateString();
   await fs.mkdir(SNAPSHOTS_DIR, { recursive: true });
+  const targetPath = path.join(SNAPSHOTS_DIR, `${today}.json`);
+
+  const existing = await readFinalSnapshot(targetPath);
+  if (existing) {
+    console.log(JSON.stringify({ date: today, status: 'kept_existing', collectedAt: existing.collectedAt, outputPath: targetPath }, null, 2));
+    return;
+  }
 
   const [openRouter, hnSignals, previousSnapshot] = await Promise.all([
     fetchOpenRouterModels(),
@@ -209,7 +268,6 @@ async function main() {
     hnSignals
   };
 
-  const targetPath = path.join(SNAPSHOTS_DIR, `${today}.json`);
   await fs.writeFile(targetPath, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
 
   const summary = {
@@ -224,7 +282,9 @@ async function main() {
   console.log(JSON.stringify(summary, null, 2));
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

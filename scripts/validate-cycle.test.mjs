@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractGoSlugs, validatePostDocument, validateSocialPayload } from './validate-cycle.mjs';
+import {
+  extractGoSlugs,
+  findUndisclosedAffiliateLinks,
+  validatePostDocument,
+  validatePriceFigures,
+  validateSocialPayload
+} from './validate-cycle.mjs';
 import { isLikelyBotRequest } from '../worker/src/index.js';
 
 const SITE_CONFIG = {
@@ -36,7 +42,8 @@ Disclosure: This post is produced by an automated pipeline and may contain affil
     content,
     siteConfig: SITE_CONFIG,
     validToolSlugs: VALID_TOOLS,
-    validArmIds: VALID_ARMS
+    validArmIds: VALID_ARMS,
+    snapshot: { openRouter: { ok: true, priceIndex: {} } }
   });
   assert.deepEqual(errors, []);
 });
@@ -125,4 +132,47 @@ test('isLikelyBotRequest filters crawlers, HEAD, and prefetch requests while all
   assert.equal(isLikelyBotRequest(headReq), true);
   assert.equal(isLikelyBotRequest(botReq), true);
   assert.equal(isLikelyBotRequest(curlReq), true);
+});
+
+const TOOLS = {
+  elevenlabs: { name: 'ElevenLabs', affiliateUrl: 'https://try.elevenlabs.io/abc' },
+  runpod: { name: 'RunPod', affiliateUrl: '' }
+};
+const EL_LINK = '[ElevenLabs](https://t.dev/go/elevenlabs?src=web&post=p)';
+const EL_DISCLOSURE = '(we are an independent affiliate of ElevenLabs and may receive compensation for referrals)';
+
+test('every affiliate link needs its own adjacent disclosure', () => {
+  const check = (text) => findUndisclosedAffiliateLinks(text, TOOLS).length;
+  assert.equal(check(`Try ${EL_LINK} ${EL_DISCLOSURE} today.`), 0);
+  assert.equal(check('Try [RunPod](https://t.dev/go/runpod?src=web).'), 0);
+  assert.equal(check(`Try ${EL_LINK} today.\n\nFooter ${EL_DISCLOSURE}`), 1);
+  assert.equal(check(`${EL_LINK} ${EL_DISCLOSURE} and again ${EL_LINK}.`), 1);
+  assert.equal(check('Raw https://try.elevenlabs.io/abc link'), 1);
+  assert.equal(check('Bare https://t.dev/go/elevenlabs link'), 1);
+});
+
+const snap = (priceIndex) => ({ openRouter: { ok: true, priceIndex } });
+const figureErrors = (body, fields = {}) =>
+  validatePriceFigures({
+    fields,
+    body,
+    snapshot: snap({ 'a/x': { p: 0.02, c: 0.15 }, 'a/y': { p: 1, c: 5 } }),
+    previousSnapshot: snap({ 'a/x': { p: 0.06, c: 0.36 }, 'a/y': { p: 1, c: 5 } })
+  });
+const table = (row) =>
+  `| Model | Prompt / 1M (Prev -> Now) | Completion / 1M | Combined Diff | Cost (20M in + 2M out) |\n| :--- | ---: | ---: | ---: | ---: |\n${row}`;
+
+test('price figures matching the snapshots pass', () => {
+  const body = `${table('| `a/x` | $0.0600 -> $0.0200 | $0.1500 | -59.52% | $0.70 |')}\n\nNow \`a/x\` is $0.02 / $0.15, so the job costs $0.70 instead of $1.92.`;
+  assert.deepEqual(figureErrors(body, { title: 'Down to $0.70' }), []);
+});
+
+test('wrong price figures fail wherever they appear', () => {
+  assert.equal(figureErrors(table('| `a/x` | $0.0600 -> $0.0300 | $0.1500 | -59.52% | $0.70 |')).length, 1);
+  assert.equal(figureErrors(table('| `a/x` | $0.0600 -> $0.0200 | $0.1500 | -50.00% | $0.70 |')).length, 1);
+  assert.equal(figureErrors(table('| `a/x` | $0.0600 -> $0.0200 | $0.1500 | -59.52% | $0.90 |')).length, 1);
+  assert.equal(figureErrors(table('| `a/gone` | $0.0600 -> $0.0200 | $0.1500 | -59.52% | $0.70 |')).length, 1);
+  assert.equal(figureErrors('`a/x` costs $1 per 1M.').length, 1);
+  assert.equal(figureErrors('GPUs rent for $2.49 an hour.').length, 1);
+  assert.equal(figureErrors('No figures here.', { title: 'Now $9' }).length, 1);
 });

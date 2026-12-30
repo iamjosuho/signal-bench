@@ -1,6 +1,6 @@
 {
   "date": "2026-12-30",
-  "collectedAt": "2026-12-30T03:30:22.932Z",
+  "collectedAt": "2026-12-30T00:31:13.869Z",
   "openRouter": {
     "ok": true,
     "totalModels": 482,
@@ -258,14 +258,6 @@
         "completionPer1M": 0.1
       },
       {
-        "id": "google/gemma-4-31b-it",
-        "name": "Google: Gemma 4 31B",
-        "created": 1775148486,
-        "contextLength": 262144,
-        "promptPer1M": 0.059,
-        "completionPer1M": 0.098
-      },
-      {
         "id": "qwen/qwen3.7-flash",
         "name": "Qwen: Qwen3.7 Flash",
         "created": 1785190561,
@@ -288,6 +280,14 @@
         "contextLength": 1048576,
         "promptPer1M": 0.042,
         "completionPer1M": 0.12
+      },
+      {
+        "id": "openai/gpt-oss-120b:batch",
+        "name": "OpenAI: gpt-oss-120b (batch)",
+        "created": 1754414231,
+        "contextLength": 131072,
+        "promptPer1M": 0.0296,
+        "completionPer1M": 0.136
       }
     ],
     "priceIndex": {
@@ -482,8 +482,8 @@
         "ctx": 1048576
       },
       "amazon/ergo-1.0:batch": {
-        "p": 0.467,
-        "c": 1.366,
+        "p": 0.489,
+        "c": 1.467,
         "ctx": 1048576
       },
       "amazon/ergo-1.0:tee": {
@@ -797,8 +797,8 @@
         "ctx": 1048576
       },
       "minimax/minimax-m3.1-flash": {
-        "p": 0.15,
-        "c": 0.6,
+        "p": 0.075,
+        "c": 0.3,
         "ctx": 1048576
       },
       "deepseek/deepseek-v4.1-flash-1017": {
@@ -1812,8 +1812,8 @@
         "ctx": 262144
       },
       "google/gemma-4-31b-it": {
-        "p": 0.059,
-        "c": 0.098,
+        "p": 0.083,
+        "c": 0.139,
         "ctx": 262144
       },
       "google/gemma-4-31b-it:free": {
@@ -2732,6 +2732,14 @@
         "percentChange": 73.19
       },
       {
+        "id": "minimax/minimax-m3.1-flash",
+        "previousPromptPer1M": 0.15,
+        "currentPromptPer1M": 0.075,
+        "previousCompletionPer1M": 0.6,
+        "currentCompletionPer1M": 0.3,
+        "percentChange": -50
+      },
+      {
         "id": "tencent/hy4-flash",
         "previousPromptPer1M": 0.035,
         "currentPromptPer1M": 0.05,
@@ -2764,14 +2772,6 @@
         "percentChange": -33.41
       },
       {
-        "id": "google/gemma-4-31b-it",
-        "previousPromptPer1M": 0.08,
-        "currentPromptPer1M": 0.059,
-        "previousCompletionPer1M": 0.133,
-        "currentCompletionPer1M": 0.098,
-        "percentChange": -26.29
-      },
-      {
         "id": "deepseek/deepseek-v4.1-flash-1214:batch",
         "previousPromptPer1M": 0.023,
         "currentPromptPer1M": 0.038,
@@ -2782,10 +2782,18 @@
       {
         "id": "amazon/ergo-1.0:batch",
         "previousPromptPer1M": 0.5,
-        "currentPromptPer1M": 0.467,
+        "currentPromptPer1M": 0.489,
         "previousCompletionPer1M": 1.337,
-        "currentCompletionPer1M": 1.366,
-        "percentChange": -0.22
+        "currentCompletionPer1M": 1.467,
+        "percentChange": 6.48
+      },
+      {
+        "id": "google/gemma-4-31b-it",
+        "previousPromptPer1M": 0.08,
+        "currentPromptPer1M": 0.083,
+        "previousCompletionPer1M": 0.133,
+        "currentCompletionPer1M": 0.139,
+        "percentChange": 4.23
       }
     ]
   },
@@ -2845,15 +2853,6 @@
       "createdAt": "2026-12-10T16:47:56Z"
     },
     {
-      "id": "51102137",
-      "query": "AI agent",
-      "title": "Show HN: Trapman – Endless honeypot maze for AI attack agents like ARTEX",
-      "url": "https://github.com/colombo-77/trapman",
-      "points": 77,
-      "comments": 8,
-      "createdAt": "2026-12-29T11:30:35Z"
-    },
-    {
       "id": "51067587",
       "query": "AI agent",
       "title": "Ask HN: What skills do you want to develop or improve in 2027?",
@@ -2876,7 +2875,7 @@
       "query": "AI agent",
       "title": "Show HN: Chorus Review – multimodal review to solve the code review bottleneck",
       "url": "https://buildwithchorus.com/review",
-      "points": 55,
+      "points": 54,
       "comments": 1,
       "createdAt": "2026-12-29T03:15:26Z"
     },
@@ -2908,11 +2907,20 @@
       "createdAt": "2026-12-25T14:02:29Z"
     },
     {
+      "id": "51102137",
+      "query": "AI agent",
+      "title": "Show HN: Trapman – Endless honeypot maze for AI attack agents like ARTEX",
+      "url": "https://github.com/colombo-77/trapman",
+      "points": 44,
+      "comments": 4,
+      "createdAt": "2026-12-29T11:30:35Z"
+    },
+    {
       "id": "51106096",
       "query": "AI agent",
       "title": "Niels Provos on bcrypt, honeypots, AI agents, and imagining how things go wrong",
       "url": "https://blog.github.com/security/niels-provos-on-bcrypt-honeypots-ai-agents-and-imagining-how-things-go-wrong/",
-      "points": 42,
+      "points": 40,
       "comments": 0,
       "createdAt": "2026-12-29T16:35:56Z"
     },
@@ -2933,6 +2941,15 @@
       "points": 26,
       "comments": 14,
       "createdAt": "2026-12-02T13:41:42Z"
+    },
+    {
+      "id": "50946214",
+      "query": "GPU cloud",
+      "title": "Show HN: AI Code Review – open-source PR reviewer where a verifier argues back",
+      "url": "https://hemanth1999k.github.io/ai-code-review/",
+      "points": 17,
+      "comments": 0,
+      "createdAt": "2026-12-18T02:37:38Z"
     },
     {
       "id": "51081274",

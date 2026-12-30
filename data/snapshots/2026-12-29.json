@@ -1,6 +1,6 @@
 {
   "date": "2026-12-29",
-  "collectedAt": "2026-12-29T05:01:56.961Z",
+  "collectedAt": "2026-12-29T00:31:18.552Z",
   "openRouter": {
     "ok": true,
     "totalModels": 482,
@@ -797,8 +797,8 @@
         "ctx": 1048576
       },
       "minimax/minimax-m3.1-flash": {
-        "p": 0.15,
-        "c": 0.6,
+        "p": 0.075,
+        "c": 0.3,
         "ctx": 1048576
       },
       "deepseek/deepseek-v4.1-flash-1017": {
@@ -2730,6 +2730,14 @@
         "percentChange": -53.33
       },
       {
+        "id": "minimax/minimax-m3.1-flash",
+        "previousPromptPer1M": 0.15,
+        "currentPromptPer1M": 0.075,
+        "previousCompletionPer1M": 0.6,
+        "currentCompletionPer1M": 0.3,
+        "percentChange": -50
+      },
+      {
         "id": "cognitivecomputations/dolphin-mistral-24b-venice-edition",
         "previousPromptPer1M": 0.2,
         "currentPromptPer1M": 0.1,
@@ -2860,15 +2868,6 @@
       "points": 61,
       "comments": 71,
       "createdAt": "2026-12-27T14:08:15Z"
-    },
-    {
-      "id": "50983680",
-      "query": "LLM pricing",
-      "title": "Show HN: I built an HTML tool that decodes HN comment history",
-      "url": "https://abixb.github.io/hindsight/",
-      "points": 49,
-      "comments": 34,
-      "createdAt": "2026-12-21T00:43:56Z"
     },
     {
       "id": "50903238",
