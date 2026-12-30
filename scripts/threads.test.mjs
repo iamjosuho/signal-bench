@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { loadContent, publishPending } from './publish-channels.mjs';
 import { checkConnection, checkTokenExpiry, fetchThreadsMetrics, isThreadsEligible, redactToken } from './threads-api.mjs';
-import { validateThreadsText } from './validate-cycle.mjs';
+import { checkText } from './social-rules.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const TOKEN = 'THAAsecret-token_123';
@@ -41,7 +41,7 @@ async function publishOne({ date = '2026-12-31', fields = {}, published = {}, ..
   const waits = [];
   const result = await publishPending({
     posts: [{ slug: 'p1', fields: { title: 'T', date, ...fields }, body: 'B' }],
-    socials: [{ key: 'p1', payload: { postSlug: 'p1', threads: { text: `Hi ${POST_URL}` } } }],
+    socials: [{ key: 'p1', payload: { date, postSlug: 'p1', threads: { text: `Hi ${POST_URL}` } } }],
     siteBaseUrl: 'https://site.dev',
     threadsStartDate: '2026-12-31',
     published,
@@ -49,6 +49,8 @@ async function publishOne({ date = '2026-12-31', fields = {}, published = {}, ..
     dryRun: false,
     save: async () => {},
     sleep: async (ms) => waits.push(ms),
+    today: '2026-12-31',
+    gate: async () => ({ errors: [] }),
     ...rest
   });
   return { ...result, waits, published };
@@ -78,7 +80,10 @@ test('the three articles from before Threads never reach it, even with credentia
       env: CREDENTIALS,
       dryRun,
       save: async () => {},
-      sleep: async () => {}
+      sleep: async () => {},
+      // Not even with an open gate on the day after they were written.
+      today: '2026-12-31',
+      gate: async () => ({ errors: [] })
     });
     assert.deepEqual(threadsActions(actions), []);
     assert.deepEqual(failures, []);
@@ -148,7 +153,7 @@ const TOOLS = {
   elevenlabs: { name: 'ElevenLabs', affiliateUrl: 'https://try.elevenlabs.io/abc' },
   runpod: { name: 'RunPod', affiliateUrl: '' }
 };
-const check = (text) => validateThreadsText({ text, tools: TOOLS, articleUrl: POST_URL });
+const check = (text) => checkText({ channel: 'threads', text, tools: TOOLS, articleUrl: POST_URL }).errors;
 const GOOD = `Two models fell and the cost of a run is down to half: ${POST_URL}`;
 
 test('Threads copy: length, links and article URL', () => {

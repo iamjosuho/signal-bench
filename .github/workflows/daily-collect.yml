@@ -44,7 +44,7 @@ jobs:
         run: |
           git config user.name "signal-bench-bot"
           git config user.email "signal-bench-bot@users.noreply.github.com"
-          git add data/snapshots data/telemetry state/ledger.json
+          git add data/snapshots data/telemetry state/ledger.json state/social-performance.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(data): daily snapshot and telemetry"
             git pull --rebase origin main

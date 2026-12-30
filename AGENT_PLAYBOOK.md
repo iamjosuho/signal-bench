@@ -51,7 +51,7 @@ Every decision you make MUST be written to files in this repository before pushi
      - Directly after EVERY link to a tool with an `affiliateUrl` in `state/affiliates.json`, write `(we are an independent affiliate of <Tool name> and may receive compensation for referrals)`. A footer alone is not enough.
      - Must also include a clear footer disclosure noting BOTH that the report uses an **automated** data pipeline and that outbound links may be **affiliate** links.
    - **Social Payload**: Write `content/social/YYYY-MM-DD-<slug>.json`:
-     - `date`, `postSlug`, `bluesky.text` (<= 290 chars, punchy data insight + canonical article URL), and `threads.text` (<= 480 chars, data insight + canonical article URL). See **Threads channel** below.
+     - `date`, `postSlug`, `bluesky.text` (<= 290 chars, punchy data insight + canonical article URL), and `threads.text` (<= 480 chars, data insight + canonical article URL). Every social post must pass the **Social post gate** below.
      - Never drop raw affiliate links in social posts; link to the canonical SignalBench report page.
 
    - **Corrections**: When fixing a published article, keep its slug, add a dated correction note and set `corrected: "YYYY-MM-DD"` in the frontmatter. The publisher never posts corrected articles or their social payloads. Correcting the live DEV.to body or replying on Bluesky needs the owner's approval: list it in `config/corrections.json`, then run the `Publish Corrections` workflow, dry run first. Reply receipts are kept in `state/corrections.json`, never in `state/published.json`.
@@ -64,9 +64,43 @@ Every decision you make MUST be written to files in this repository before pushi
 6. **Validate, Build, Deploy, Test & Commit**
    - Run `npm test && npm run validate && npm run build`.
    - If validation fails, fix every error before committing. Never bypass guardrails.
+   - If only the social post cannot pass, remove that channel from its JSON file (or delete the file) and publish the article without it.
    - Run `npm run deploy:pages` so the canonical Cloudflare Pages site (`https://signal-bench.pages.dev`) is live BEFORE GitHub Actions syndicates links to DEV.to, Bluesky and Threads. If `state/affiliates.json` or `worker/` changed, also run `npm run deploy:worker`.
    - Run `npm run ledger:update`.
-   - Commit all new/updated files (`decisions/`, `content/`, `state/ledger.json`, `worker/src/affiliates.generated.json`) with commit message `feat(cycle): YYYY-MM-DD <arm> <slug>` and push to `origin main` (if remote is configured).
+   - Commit all new/updated files (`decisions/`, `content/`, `state/reviews/`, `state/ledger.json`, `worker/src/affiliates.generated.json`) with commit message `feat(cycle): YYYY-MM-DD <arm> <slug>` and push to `origin main` (if remote is configured).
+
+---
+
+## Social post gate
+
+Every Threads and Bluesky post goes through these steps, whether it belongs to an article or not. The publisher refuses anything else, and there is no switch to turn that off. Reasons and sources: `docs/social-post-rules.md`.
+
+1. **Draft** `content/social/YYYY-MM-DD-<slug>.json`:
+   ```json
+   {
+     "date": "YYYY-MM-DD",
+     "postSlug": "YYYY-MM-DD-<slug>",
+     "author": "<your model and session>",
+     "threads": { "text": "...", "topicTag": "AI", "models": ["vendor/model-id", "vendor/model-id:batch"] },
+     "bluesky": { "text": "...", "models": ["vendor/model-id"] }
+   }
+   ```
+   - `models` lists every OpenRouter model the text names, by exact id. Write the full name in the text, including suffixes such as `1214`.
+   - Put each price pair as `$input / $output`. For a model with time-of-day prices, put the UTC hours and days on the same line.
+   - `topicTag` is optional and only for Threads.
+   - A post without an article uses `"standalone": true` instead of `postSlug`. It needs that day's snapshot, counts toward `maxSocialsPerDay` and gets its receipt under its file name.
+2. **Layer A**: `npm run social`. Fix every error. Before the review, "has no review" is the only one that should be left. Read the warnings and decide.
+3. **Layer B**, for each channel:
+   - Run `npm run -s social -- packet <file name without .json> <threads|bluesky>` and give the output, and nothing else, to a **new** agent that did not write the post. Do not tell it what you hope for or that the post was rewritten.
+   - Save its JSON answer unchanged outside the repository and run `npm run -s social -- record <file name without .json> <channel> <answer.json>`.
+   - Never write, edit or complete a review yourself. If you cannot start a separate reviewer, do not publish the social post.
+   - If it fails, rewrite and repeat, at most twice. After the third failure, remove that channel. Do not rename the file to start again.
+   - Any later change to the text or topic needs a new review.
+4. **Live price check**: `npm run social -- --live` before pushing. The publisher repeats it right before each post. If a price moved, the post is refused and the run turns red: rewrite it (this counts as a rewrite) or remove it.
+5. **Publish** by pushing. A post not published within 2 days of its date expires and is never posted.
+6. **Measure**: the daily run stores review scores next to insights in `state/social-performance.json`. Do not change rules or draw conclusions from it before `enoughForConclusions` is `true`.
+
+A correction reply on Bluesky (`blueskyReply` in `config/corrections.json`) needs a passing review too. Add an `author` to its entry, then use `packet correction-<slug>` and `record correction-<slug> <answer.json>`.
 
 ---
 
@@ -98,5 +132,6 @@ An expired token cannot be refreshed, only replaced. Until then Threads posts fa
 ## Non-Negotiable Guardrails
 - Never fabricate benchmarks, prices, or earnings. Cite only verified numbers from `data/snapshots/` or `data/telemetry/`.
 - Never exceed `maxPostsPerDay` or `maxSocialsPerDay` in `config/site.json`.
-- Never alter `scripts/validate-cycle.mjs` to weaken compliance or rate caps.
+- Never alter `scripts/validate-cycle.mjs`, `scripts/social-rules.mjs`, `scripts/social-review.mjs` or `scripts/social-gate.mjs` to weaken compliance, rate caps or the pass mark.
+- Never publish a social post without a passing review by a separate agent.
 - Never publish on topics tied to personal/private data or employer-confidential domains.

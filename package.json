@@ -12,6 +12,7 @@
     "deploy:pages": "npx --yes wrangler pages deploy dist --project-name signal-bench --branch main --commit-dirty=true",
     "deploy:worker": "npx --yes wrangler deploy --config worker/wrangler.toml",
     "publish": "node scripts/publish-channels.mjs",
+    "social": "node scripts/social-gate.mjs",
     "corrections": "node scripts/publish-corrections.mjs",
     "test": "node --test scripts/*.test.mjs"
   }

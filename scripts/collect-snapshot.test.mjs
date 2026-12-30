@@ -36,3 +36,24 @@ test('only a missing or failed snapshot may be written', async () => {
   assert.ok(await readFinalSnapshot(file));
   await fs.rm(dir, { recursive: true });
 });
+
+test('a weekday schedule with utc_days is recorded in full', () => {
+  // OpenRouter's entry for deepseek/deepseek-v4.1-flash-1214 on 2026-12-30, without the cache prices.
+  const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+  const low = { prompt: '0.00000015', completion: '0.0000006' };
+  const high = { prompt: '0.0000003', completion: '0.0000012' };
+  const window = (utc_start, utc_end, rate) => ({ utc_days: weekdays, utc_start, utc_end, ...rate });
+  const overrides = [
+    { utc_days: ['saturday', 'sunday'], ...low },
+    window(0, 100, low),
+    window(100, 400, high),
+    window(400, 600, low),
+    window(600, 1000, high),
+    window(1000, 0, low)
+  ];
+  const offPeak = resolvePricing({ ...low, overrides });
+  assert.deepEqual(offPeak, resolvePricing({ ...high, overrides }));
+  assert.deepEqual([offPeak.p, offPeak.c, offPeak.tod.length], [0.3, 1.2, 6]);
+  assert.deepEqual(offPeak.tod[0], { p: 0.15, c: 0.6, utcDays: ['saturday', 'sunday'] });
+  assert.deepEqual(offPeak.tod[2], { p: 0.3, c: 1.2, utcDays: weekdays, utcStart: 100, utcEnd: 400 });
+});

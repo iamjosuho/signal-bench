@@ -1,0 +1,48 @@
+{
+  "threads": {
+    "author": "owner",
+    "attempts": [
+      {
+        "hash": "0eeb4edceed95a172b906266fcc767cc63a83ac6d7f1f6b438ceac8c771b7597",
+        "text": "Same AI model, half the price at certain hours.\n\nminimax-m3.1-flash on OpenRouter has time-of-day pricing (per 1M tokens, input / output):\n\n01:00-15:00 UTC: $0.15 / $0.60\n15:00-01:00 UTC: $0.075 / $0.30\n\nIf a batch job can wait, run it in the cheap window and cut the token bill in half.",
+        "reviewer": "claude-opus fresh reviewer 3",
+        "reviewedAt": "2026-12-30T18:34:06.127Z",
+        "scores": {
+          "accuracy": {
+            "score": 2,
+            "reason": "Every figure matches: 01:00-15:00 UTC is $0.15 / $0.60 and 15:00-01:00 UTC is $0.075 / $0.30, exactly half. No similar listings exist, so the name is unambiguous."
+          },
+          "honesty": {
+            "score": 2,
+            "reason": "'half the price at certain hours' is exactly what the two rate rows show, and 'cut the token bill in half' is conditional on 'If a batch job can wait'."
+          },
+          "hook": {
+            "score": 2,
+            "reason": "'Same AI model, half the price at certain hours.' states the benefit directly. It does not say which model, but the next line does."
+          },
+          "takeaway": {
+            "score": 2,
+            "reason": "One clear action: 'If a batch job can wait, run it in the cheap window'."
+          },
+          "specificity": {
+            "score": 2,
+            "reason": "Names the model and platform, exact UTC windows, input and output prices with the unit."
+          },
+          "share": {
+            "score": 1,
+            "reason": "Worth saving for someone who runs batch jobs on this model, but it covers only 'minimax-m3.1-flash'."
+          },
+          "readable": {
+            "score": 2,
+            "reason": "Short, one row per time window, unit explained once, no link needed."
+          },
+          "human": {
+            "score": 2,
+            "reason": "Plain wording, for example 'If a batch job can wait, run it in the cheap window', no filler or slogans."
+          }
+        },
+        "suggestion": "Name the model in the first line so readers know at once whether it applies to them."
+      }
+    ]
+  }
+}

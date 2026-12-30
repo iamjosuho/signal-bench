@@ -55,7 +55,7 @@ export function resolvePricing(pricing) {
   return { p: standard.p, c: standard.c, tod };
 }
 
-async function fetchOpenRouterModels() {
+export async function fetchOpenRouterModels() {
   try {
     const payload = await fetchJsonWithTimeout('https://openrouter.ai/api/v1/models');
     const rawModels = Array.isArray(payload?.data) ? payload.data : [];

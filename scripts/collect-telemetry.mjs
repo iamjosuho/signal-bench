@@ -1,10 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { updatePerformance } from './social-performance.mjs';
+import { loadReviews } from './social-review.mjs';
 import { fetchThreadsMetrics } from './threads-api.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const TELEMETRY_DIR = path.join(ROOT_DIR, 'data', 'telemetry');
 const CONFIG_PATH = path.join(ROOT_DIR, 'config', 'site.json');
+const PERFORMANCE_PATH = path.join(ROOT_DIR, 'state', 'social-performance.json');
 const PUBLISHED_PATH = path.join(ROOT_DIR, 'state', 'published.json');
 
 function getTodayDateString() {
@@ -125,6 +128,18 @@ async function main() {
   const targetPath = path.join(TELEMETRY_DIR, `${today}.json`);
   await fs.writeFile(targetPath, JSON.stringify(telemetry, null, 2) + '\n', 'utf8');
 
+  // The telemetry above is already saved, so a problem here cannot cost a day of data.
+  let performance;
+  try {
+    const previous = JSON.parse(
+      await fs.readFile(PERFORMANCE_PATH, 'utf8').catch((error) => (error.code === 'ENOENT' ? '{}' : Promise.reject(error)))
+    );
+    performance = updatePerformance({ previous, telemetry, reviews: await loadReviews(), published });
+    await fs.writeFile(PERFORMANCE_PATH, JSON.stringify(performance, null, 2) + '\n', 'utf8');
+  } catch (error) {
+    console.warn(`Social performance not updated: ${error.message}`);
+  }
+
   console.log(
     JSON.stringify(
       {
@@ -137,6 +152,7 @@ async function main() {
         blueskyPosts: bluesky.posts.length,
         threadsOk: threads.ok,
         threadsPosts: threads.posts.length,
+        threadsPostsMeasured: performance?.threadsPostsMeasured ?? null,
         outputPath: targetPath
       },
       null,
