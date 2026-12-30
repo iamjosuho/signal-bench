@@ -54,7 +54,7 @@ Every decision you make MUST be written to files in this repository before pushi
      - `date`, `postSlug`, `bluesky.text` (<= 290 chars, punchy data insight + canonical article URL), and `threads.text` (<= 480 chars, data insight + canonical article URL).
      - Never drop raw affiliate links in social posts; link to the canonical SignalBench report page.
 
-   - **Corrections**: When fixing a published article, keep its slug, add a dated correction note and set `corrected: "YYYY-MM-DD"` in the frontmatter. The publisher never posts corrected articles or their social payloads.
+   - **Corrections**: When fixing a published article, keep its slug, add a dated correction note and set `corrected: "YYYY-MM-DD"` in the frontmatter. The publisher never posts corrected articles or their social payloads. Correcting the live DEV.to body or replying on Bluesky needs the owner's approval: list it in `config/corrections.json`, then run the `Publish Corrections` workflow, dry run first. Reply receipts are kept in `state/corrections.json`, never in `state/published.json`.
 
 5.5. **Mandatory Humanizer Pass (Pre-Publish Gate)**
    - Before validating or committing, read `/Users/zhaoshouhao/.gemini/config/skills/humanizer/SKILL.md` and run a full Humanizer pass over the prose of BOTH `content/posts/YYYY-MM-DD-<slug>.md` and `content/social/YYYY-MM-DD-<slug>.json`.

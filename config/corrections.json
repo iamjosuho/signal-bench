@@ -1,0 +1,9 @@
+{
+  "2026-12-29-voice-agent-llm-price-drops": {
+    "devto": true,
+    "blueskyReply": "Correction: 6 models fell, not 7. We counted minimax-m3.1-flash as a 50% drop, but OpenRouter lists a standing half-price window for it (15:00-01:00 UTC), so its price was not cut. Updated post: https://signal-bench.pages.dev/posts/2026-12-29-voice-agent-llm-price-drops/"
+  },
+  "2026-12-30-api-price-swings-vs-gpu-cloud": {
+    "devto": true
+  }
+}

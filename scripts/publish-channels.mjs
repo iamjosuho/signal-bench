@@ -8,7 +8,7 @@ const CONFIG_PATH = path.join(ROOT_DIR, 'config', 'site.json');
 const POSTS_DIR = path.join(ROOT_DIR, 'content', 'posts');
 const SOCIAL_DIR = path.join(ROOT_DIR, 'content', 'social');
 
-function buildBlueskyFacets(text) {
+export function buildBlueskyFacets(text) {
   const facets = [];
   const encoder = new TextEncoder();
   const regex = /https?:\/\/[^\s)]+/g;
