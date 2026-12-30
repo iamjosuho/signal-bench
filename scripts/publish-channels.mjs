@@ -1,10 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { isThreadsEligible, redactToken, threadsRequest } from './threads-api.mjs';
 import { parseFrontmatter } from './validate-cycle.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const PUBLISHED_PATH = path.join(ROOT_DIR, 'state', 'published.json');
 const CONFIG_PATH = path.join(ROOT_DIR, 'config', 'site.json');
+const THREADS_CONFIG_PATH = path.join(ROOT_DIR, 'config', 'threads.json');
 const POSTS_DIR = path.join(ROOT_DIR, 'content', 'posts');
 const SOCIAL_DIR = path.join(ROOT_DIR, 'content', 'social');
 
@@ -135,7 +138,27 @@ async function publishToBluesky({ text, postUrl, handle, appPassword, dryRun }) 
   return { status: 'published', uri: data.uri, cid: data.cid, publishedAt: new Date().toISOString() };
 }
 
-async function publishToThreads({ text, postUrl, userId, accessToken, dryRun }) {
+// Meta advises about 30 seconds before publishing, then one status query a minute for at most
+// five minutes.
+async function waitForThreadsContainer({ containerId, accessToken, sleep }) {
+  await sleep(30_000);
+  for (let attempt = 1; ; attempt += 1) {
+    const { status, error_message: reason } = await threadsRequest(encodeURIComponent(containerId), {
+      accessToken,
+      params: { fields: 'status,error_message' },
+      action: 'container status check'
+    });
+    if (status === 'FINISHED') {
+      return;
+    }
+    if (status !== 'IN_PROGRESS' || attempt === 5) {
+      throw new Error(`Threads container not ready (${status}${reason ? `: ${redactToken(reason, accessToken)}` : ''}); not publishing`);
+    }
+    await sleep(60_000);
+  }
+}
+
+async function publishToThreads({ text, postUrl, userId, accessToken, dryRun, sleep }) {
   if (!userId || !accessToken) {
     return { status: 'skipped', reason: 'missing_threads_credentials' };
   }
@@ -143,50 +166,49 @@ async function publishToThreads({ text, postUrl, userId, accessToken, dryRun }) 
     return { status: 'dry_run', channel: 'threads', length: text.length };
   }
 
-  const listParams = new URLSearchParams({ fields: 'id,text,timestamp', limit: '100', access_token: accessToken });
-  const listRes = await fetch(`https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads?${listParams}`);
-  if (!listRes.ok) {
-    throw new Error(`Threads duplicate check failed (${listRes.status}); not publishing`);
-  }
-  const existing = (await listRes.json()).data.find((post) => post.text?.includes(postUrl));
+  const user = encodeURIComponent(userId);
+  const recent = await threadsRequest(`${user}/threads`, {
+    accessToken,
+    params: { fields: 'id,text,timestamp', limit: '100' },
+    action: 'duplicate check'
+  });
+  const existing = recent.data.find((post) => post.text?.includes(postUrl));
   if (existing) {
     return { status: 'published', id: existing.id, publishedAt: existing.timestamp, recovered: true };
   }
 
-  const createParams = new URLSearchParams({
-    media_type: 'TEXT',
-    text,
-    access_token: accessToken
-  });
-  const createRes = await fetch(`https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads`, {
+  const container = await threadsRequest(`${user}/threads`, {
+    accessToken,
     method: 'POST',
-    body: createParams
+    params: { media_type: 'TEXT', text },
+    action: 'create'
   });
-  if (!createRes.ok) {
-    const errText = await createRes.text();
-    throw new Error(`Threads create failed (${createRes.status}): ${errText.slice(0, 300)}`);
+  if (!container.id) {
+    throw new Error('Threads create returned no container id; not publishing');
   }
-  const created = await createRes.json();
-
-  const publishParams = new URLSearchParams({
-    creation_id: created.id,
-    access_token: accessToken
-  });
-  const pubRes = await fetch(`https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads_publish`, {
+  await waitForThreadsContainer({ containerId: container.id, accessToken, sleep });
+  const published = await threadsRequest(`${user}/threads_publish`, {
+    accessToken,
     method: 'POST',
-    body: publishParams
+    params: { creation_id: container.id },
+    action: 'publish'
   });
-  if (!pubRes.ok) {
-    const errText = await pubRes.text();
-    throw new Error(`Threads publish failed (${pubRes.status}): ${errText.slice(0, 300)}`);
-  }
-  const published = await pubRes.json();
   return { status: 'published', id: published.id, publishedAt: new Date().toISOString() };
 }
 
 // Publishes whatever has no receipt yet. `save` runs after every success, so a later failure
 // cannot lose a receipt, and one failing channel does not stop the others.
-export async function publishPending({ posts, socials, siteBaseUrl, published, env, dryRun, save }) {
+export async function publishPending({
+  posts,
+  socials,
+  siteBaseUrl,
+  threadsStartDate,
+  published,
+  env,
+  dryRun,
+  save,
+  sleep = delay
+}) {
   published.posts = published.posts || {};
   published.social = published.social || {};
   const actions = [];
@@ -194,6 +216,11 @@ export async function publishPending({ posts, socials, siteBaseUrl, published, e
   const urlFor = (slug) => `${siteBaseUrl.replace(/\/$/, '')}/posts/${slug}/`;
   // A corrected article is a fix to something already announced, never a new announcement.
   const correctedSlugs = new Set(posts.filter((post) => post.fields.corrected).map((post) => post.slug));
+  // Threads joined later than the other channels. Older articles have no Threads receipt and must
+  // not be backfilled.
+  const threadsSlugs = new Set(
+    posts.filter((post) => isThreadsEligible(post.fields.date, threadsStartDate)).map((post) => post.slug)
+  );
 
   async function run(receipts, channel, label, publish) {
     if (receipts[channel]?.status === 'published') {
@@ -245,14 +272,15 @@ export async function publishPending({ posts, socials, siteBaseUrl, published, e
         })
       );
     }
-    if (payload.threads) {
+    if (payload.threads && threadsSlugs.has(payload.postSlug)) {
       await run(published.social[key], 'threads', { type: 'social', key }, () =>
         publishToThreads({
           text: payload.threads.text,
           postUrl,
           userId: env.THREADS_USER_ID || '',
           accessToken: env.THREADS_ACCESS_TOKEN || '',
-          dryRun
+          dryRun,
+          sleep
         })
       );
     }
@@ -282,10 +310,12 @@ export async function loadContent() {
 async function main() {
   const dryRun = process.env.DRY_RUN === 'true';
   const siteConfig = JSON.parse(await fs.readFile(CONFIG_PATH, 'utf8'));
+  const threadsConfig = JSON.parse(await fs.readFile(THREADS_CONFIG_PATH, 'utf8'));
   const published = JSON.parse(await fs.readFile(PUBLISHED_PATH, 'utf8'));
   const { actions, failures } = await publishPending({
     ...(await loadContent()),
     siteBaseUrl: siteConfig.siteBaseUrl,
+    threadsStartDate: threadsConfig.startDate,
     published,
     env: process.env,
     dryRun,

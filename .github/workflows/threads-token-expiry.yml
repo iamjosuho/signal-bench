@@ -1,0 +1,30 @@
+name: Threads Token Expiry
+
+# Read-only. Fails every Monday once 21 days or fewer are left (config/threads.json), until a
+# human replaces the token. A refresh is not done here: its result would have to be stored as a
+# secret, which the workflow token cannot do.
+on:
+  schedule:
+    - cron: '43 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Check days left on the Threads token
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: node scripts/threads-check.mjs expiry

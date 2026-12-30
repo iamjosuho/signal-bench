@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fetchThreadsMetrics } from './threads-api.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const TELEMETRY_DIR = path.join(ROOT_DIR, 'data', 'telemetry');
@@ -100,10 +101,14 @@ async function main() {
   const published = JSON.parse(await fs.readFile(PUBLISHED_PATH, 'utf8'));
 
   const trackerBaseUrl = process.env.TRACKER_BASE_URL || siteConfig.trackerBaseUrl;
-  const [tracker, devto, bluesky] = await Promise.all([
+  const [tracker, devto, bluesky, threads] = await Promise.all([
     fetchTrackerStats(trackerBaseUrl, process.env.STATS_API_TOKEN || ''),
     fetchDevtoMetrics(process.env.DEVTO_API_KEY || ''),
-    fetchBlueskyMetrics(process.env.BLUESKY_HANDLE || '')
+    fetchBlueskyMetrics(process.env.BLUESKY_HANDLE || ''),
+    fetchThreadsMetrics({
+      userId: process.env.THREADS_USER_ID || '',
+      accessToken: process.env.THREADS_ACCESS_TOKEN || ''
+    })
   ]);
 
   const telemetry = {
@@ -113,7 +118,8 @@ async function main() {
     publishedSocialCount: Object.keys(published.social || {}).length,
     tracker,
     devto,
-    bluesky
+    bluesky,
+    threads
   };
 
   const targetPath = path.join(TELEMETRY_DIR, `${today}.json`);
@@ -129,6 +135,8 @@ async function main() {
         devtoArticles: devto.articles.length,
         blueskyOk: bluesky.ok,
         blueskyPosts: bluesky.posts.length,
+        threadsOk: threads.ok,
+        threadsPosts: threads.posts.length,
         outputPath: targetPath
       },
       null,

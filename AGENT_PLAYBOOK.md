@@ -51,7 +51,7 @@ Every decision you make MUST be written to files in this repository before pushi
      - Directly after EVERY link to a tool with an `affiliateUrl` in `state/affiliates.json`, write `(we are an independent affiliate of <Tool name> and may receive compensation for referrals)`. A footer alone is not enough.
      - Must also include a clear footer disclosure noting BOTH that the report uses an **automated** data pipeline and that outbound links may be **affiliate** links.
    - **Social Payload**: Write `content/social/YYYY-MM-DD-<slug>.json`:
-     - `date`, `postSlug`, `bluesky.text` (<= 290 chars, punchy data insight + canonical article URL), and `threads.text` (<= 480 chars, data insight + canonical article URL).
+     - `date`, `postSlug`, `bluesky.text` (<= 290 chars, punchy data insight + canonical article URL), and `threads.text` (<= 480 chars, data insight + canonical article URL). See **Threads channel** below.
      - Never drop raw affiliate links in social posts; link to the canonical SignalBench report page.
 
    - **Corrections**: When fixing a published article, keep its slug, add a dated correction note and set `corrected: "YYYY-MM-DD"` in the frontmatter. The publisher never posts corrected articles or their social payloads. Correcting the live DEV.to body or replying on Bluesky needs the owner's approval: list it in `config/corrections.json`, then run the `Publish Corrections` workflow, dry run first. Reply receipts are kept in `state/corrections.json`, never in `state/published.json`.
@@ -64,9 +64,34 @@ Every decision you make MUST be written to files in this repository before pushi
 6. **Validate, Build, Deploy, Test & Commit**
    - Run `npm test && npm run validate && npm run build`.
    - If validation fails, fix every error before committing. Never bypass guardrails.
-   - Run `npm run deploy:pages` so the canonical Cloudflare Pages site (`https://signal-bench.pages.dev`) is live BEFORE GitHub Actions syndicates links to DEV.to and Bluesky. If `state/affiliates.json` or `worker/` changed, also run `npm run deploy:worker`.
+   - Run `npm run deploy:pages` so the canonical Cloudflare Pages site (`https://signal-bench.pages.dev`) is live BEFORE GitHub Actions syndicates links to DEV.to, Bluesky and Threads. If `state/affiliates.json` or `worker/` changed, also run `npm run deploy:worker`.
    - Run `npm run ledger:update`.
    - Commit all new/updated files (`decisions/`, `content/`, `state/ledger.json`, `worker/src/affiliates.generated.json`) with commit message `feat(cycle): YYYY-MM-DD <arm> <slug>` and push to `origin main` (if remote is configured).
+
+---
+
+## Threads channel (@pinemarlo)
+
+- **What gets posted**: only articles whose frontmatter `date` is on or after `startDate` in `config/threads.json` (2026-12-31). Never move that date back: older articles have no Threads receipt and would all be posted. Corrected articles are never posted. Receipts are in `state/published.json` under `social.<key>.threads`.
+- **Copy rules, checked by `validate`**:
+  - English only.
+  - 500 characters at most. Emoji and other non-ASCII characters count as several, so aim for 480.
+  - At most 5 different links.
+  - The canonical article URL must be in the text. The publisher uses it to find an earlier copy, so a retry does not post twice.
+  - Link to the article, not to tools. If a post does link to a tool with an `affiliateUrl`, put `(we are an independent affiliate of <Tool name> and may receive compensation for referrals)` directly after that link, in the post itself.
+- **Timing**: the publisher waits at least 30 seconds, up to about 5 minutes, for Meta to prepare the post. Do not cancel the run.
+- **Telemetry**: `threads.posts` in `data/telemetry/` has views, likes, replies, reposts, quotes and shares for the latest 30 posts. `null` means Meta did not report the metric. These numbers do not feed `ucbScore`.
+- **Connection check**: the `Threads Connection Check` workflow is manual and read-only. It prints the username and the 24-hour quota.
+
+### Threads token (human task)
+
+The token lasts 60 days. The `Threads Token Expiry` workflow asks Meta for the real expiry date every Monday and fails once 21 days or fewer are left. Nothing renews the token automatically: a refresh returns a token that has to be stored, and the workflow cannot write secrets. An agent must never handle the token. When the workflow fails, the owner:
+
+1. Generates a new long-lived token for @pinemarlo in the Meta app "Pinemarlo Publisher", with `threads_basic`, `threads_content_publish` and `threads_manage_insights`.
+2. Runs `gh secret set THREADS_ACCESS_TOKEN --repo iamjosuho/signal-bench` and pastes the token at the hidden prompt, never as a command argument.
+3. Runs `Threads Token Expiry` and `Threads Connection Check` once. Both must pass.
+
+An expired token cannot be refreshed, only replaced. Until then Threads posts fail and the publish run turns red, while the other channels keep working.
 
 ---
 
