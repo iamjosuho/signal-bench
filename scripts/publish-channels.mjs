@@ -43,6 +43,17 @@ async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, apiKey,
     tagList.push('abotwrotethis');
   }
 
+  const mineRes = await fetch('https://dev.to/api/articles/me/published?per_page=100', {
+    headers: { 'api-key': apiKey }
+  });
+  if (!mineRes.ok) {
+    throw new Error(`DEV.to duplicate check failed (${mineRes.status}); not publishing`);
+  }
+  const existing = (await mineRes.json()).find((article) => article.canonical_url === canonicalUrl);
+  if (existing) {
+    return { status: 'published', id: existing.id, url: existing.url, publishedAt: existing.published_at, recovered: true };
+  }
+
   const response = await fetch('https://dev.to/api/articles', {
     method: 'POST',
     headers: {
@@ -67,7 +78,7 @@ async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, apiKey,
   return { status: 'published', id: data.id, url: data.url, publishedAt: new Date().toISOString() };
 }
 
-async function publishToBluesky({ text, handle, appPassword, dryRun }) {
+async function publishToBluesky({ text, postUrl, handle, appPassword, dryRun }) {
   if (!handle || !appPassword) {
     return { status: 'skipped', reason: 'missing_bluesky_credentials' };
   }
@@ -84,6 +95,18 @@ async function publishToBluesky({ text, handle, appPassword, dryRun }) {
     throw new Error(`Bluesky auth failed (${sessionRes.status})`);
   }
   const session = await sessionRes.json();
+
+  const listParams = new URLSearchParams({ repo: session.did, collection: 'app.bsky.feed.post', limit: '100' });
+  const listRes = await fetch(`https://bsky.social/xrpc/com.atproto.repo.listRecords?${listParams}`, {
+    headers: { Authorization: `Bearer ${session.accessJwt}` }
+  });
+  if (!listRes.ok) {
+    throw new Error(`Bluesky duplicate check failed (${listRes.status}); not publishing`);
+  }
+  const existing = (await listRes.json()).records.find((r) => r.value?.text?.includes(postUrl));
+  if (existing) {
+    return { status: 'published', uri: existing.uri, cid: existing.cid, publishedAt: existing.value.createdAt, recovered: true };
+  }
 
   const record = {
     $type: 'app.bsky.feed.post',
@@ -112,12 +135,22 @@ async function publishToBluesky({ text, handle, appPassword, dryRun }) {
   return { status: 'published', uri: data.uri, cid: data.cid, publishedAt: new Date().toISOString() };
 }
 
-async function publishToThreads({ text, userId, accessToken, dryRun }) {
+async function publishToThreads({ text, postUrl, userId, accessToken, dryRun }) {
   if (!userId || !accessToken) {
     return { status: 'skipped', reason: 'missing_threads_credentials' };
   }
   if (dryRun) {
     return { status: 'dry_run', channel: 'threads', length: text.length };
+  }
+
+  const listParams = new URLSearchParams({ fields: 'id,text,timestamp', limit: '100', access_token: accessToken });
+  const listRes = await fetch(`https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads?${listParams}`);
+  if (!listRes.ok) {
+    throw new Error(`Threads duplicate check failed (${listRes.status}); not publishing`);
+  }
+  const existing = (await listRes.json()).data.find((post) => post.text?.includes(postUrl));
+  if (existing) {
+    return { status: 'published', id: existing.id, publishedAt: existing.timestamp, recovered: true };
   }
 
   const createParams = new URLSearchParams({
@@ -151,83 +184,123 @@ async function publishToThreads({ text, userId, accessToken, dryRun }) {
   return { status: 'published', id: published.id, publishedAt: new Date().toISOString() };
 }
 
+// Publishes whatever has no receipt yet. `save` runs after every success, so a later failure
+// cannot lose a receipt, and one failing channel does not stop the others.
+export async function publishPending({ posts, socials, siteBaseUrl, published, env, dryRun, save }) {
+  published.posts = published.posts || {};
+  published.social = published.social || {};
+  const actions = [];
+  const failures = [];
+  const urlFor = (slug) => `${siteBaseUrl.replace(/\/$/, '')}/posts/${slug}/`;
+  // A corrected article is a fix to something already announced, never a new announcement.
+  const correctedSlugs = new Set(posts.filter((post) => post.fields.corrected).map((post) => post.slug));
+
+  async function run(receipts, channel, label, publish) {
+    if (receipts[channel]?.status === 'published') {
+      return;
+    }
+    try {
+      const result = await publish();
+      actions.push({ ...label, channel, result });
+      if (!dryRun && result.status === 'published') {
+        receipts[channel] = result;
+        await save(published);
+      }
+    } catch (error) {
+      failures.push({ ...label, channel, error: error.message });
+    }
+  }
+
+  for (const { slug, fields, body } of posts) {
+    if (correctedSlugs.has(slug)) {
+      continue;
+    }
+    published.posts[slug] = published.posts[slug] || {};
+    await run(published.posts[slug], 'devto', { type: 'post', slug }, () =>
+      publishToDevto({
+        title: fields.title,
+        bodyMarkdown: body,
+        canonicalUrl: urlFor(slug),
+        tags: fields.tags,
+        apiKey: env.DEVTO_API_KEY || '',
+        dryRun
+      })
+    );
+  }
+
+  for (const { key, payload } of socials) {
+    if (correctedSlugs.has(payload.postSlug)) {
+      continue;
+    }
+    published.social[key] = published.social[key] || {};
+    const postUrl = urlFor(payload.postSlug);
+    if (payload.bluesky) {
+      await run(published.social[key], 'bluesky', { type: 'social', key }, () =>
+        publishToBluesky({
+          text: payload.bluesky.text,
+          postUrl,
+          handle: env.BLUESKY_HANDLE || '',
+          appPassword: env.BLUESKY_APP_PASSWORD || '',
+          dryRun
+        })
+      );
+    }
+    if (payload.threads) {
+      await run(published.social[key], 'threads', { type: 'social', key }, () =>
+        publishToThreads({
+          text: payload.threads.text,
+          postUrl,
+          userId: env.THREADS_USER_ID || '',
+          accessToken: env.THREADS_ACCESS_TOKEN || '',
+          dryRun
+        })
+      );
+    }
+  }
+
+  return { actions, failures };
+}
+
+export async function loadContent() {
+  const posts = [];
+  for (const fileName of (await fs.readdir(POSTS_DIR)).filter((f) => f.endsWith('.md')).sort()) {
+    const parsed = parseFrontmatter(await fs.readFile(path.join(POSTS_DIR, fileName), 'utf8'));
+    if (parsed) {
+      posts.push({ slug: parsed.fields.slug || fileName.replace(/\.md$/, ''), ...parsed });
+    }
+  }
+  const socials = [];
+  for (const fileName of (await fs.readdir(SOCIAL_DIR)).filter((f) => f.endsWith('.json')).sort()) {
+    socials.push({
+      key: fileName.replace(/\.json$/, ''),
+      payload: JSON.parse(await fs.readFile(path.join(SOCIAL_DIR, fileName), 'utf8'))
+    });
+  }
+  return { posts, socials };
+}
+
 async function main() {
   const dryRun = process.env.DRY_RUN === 'true';
   const siteConfig = JSON.parse(await fs.readFile(CONFIG_PATH, 'utf8'));
   const published = JSON.parse(await fs.readFile(PUBLISHED_PATH, 'utf8'));
-  published.posts = published.posts || {};
-  published.social = published.social || {};
+  const { actions, failures } = await publishPending({
+    ...(await loadContent()),
+    siteBaseUrl: siteConfig.siteBaseUrl,
+    published,
+    env: process.env,
+    dryRun,
+    save: (state) => fs.writeFile(PUBLISHED_PATH, JSON.stringify(state, null, 2) + '\n', 'utf8')
+  });
 
-  const actions = [];
-  const postFiles = (await fs.readdir(POSTS_DIR)).filter((f) => f.endsWith('.md')).sort();
-
-  for (const fileName of postFiles) {
-    const raw = await fs.readFile(path.join(POSTS_DIR, fileName), 'utf8');
-    const parsed = parseFrontmatter(raw);
-    if (!parsed) {
-      continue;
-    }
-    const slug = parsed.fields.slug || fileName.replace(/\.md$/, '');
-    published.posts[slug] = published.posts[slug] || {};
-
-    if (!published.posts[slug].devto || published.posts[slug].devto.status !== 'published') {
-      const canonicalUrl = `${siteConfig.siteBaseUrl.replace(/\/$/, '')}/posts/${slug}/`;
-      const result = await publishToDevto({
-        title: parsed.fields.title,
-        bodyMarkdown: parsed.body,
-        canonicalUrl,
-        tags: parsed.fields.tags,
-        apiKey: process.env.DEVTO_API_KEY || '',
-        dryRun
-      });
-      actions.push({ type: 'post', slug, channel: 'devto', result });
-      if (!dryRun && result.status === 'published') {
-        published.posts[slug].devto = result;
-      }
-    }
+  console.log(JSON.stringify({ dryRun, actions, failures }, null, 2));
+  if (failures.length > 0) {
+    process.exitCode = 1;
   }
-
-  const socialFiles = (await fs.readdir(SOCIAL_DIR)).filter((f) => f.endsWith('.json')).sort();
-  for (const fileName of socialFiles) {
-    const key = fileName.replace(/\.json$/, '');
-    const payload = JSON.parse(await fs.readFile(path.join(SOCIAL_DIR, fileName), 'utf8'));
-    published.social[key] = published.social[key] || {};
-
-    if (payload.bluesky && published.social[key].bluesky?.status !== 'published') {
-      const result = await publishToBluesky({
-        text: payload.bluesky.text,
-        handle: process.env.BLUESKY_HANDLE || '',
-        appPassword: process.env.BLUESKY_APP_PASSWORD || '',
-        dryRun
-      });
-      actions.push({ type: 'social', key, channel: 'bluesky', result });
-      if (!dryRun && result.status === 'published') {
-        published.social[key].bluesky = result;
-      }
-    }
-
-    if (payload.threads && published.social[key].threads?.status !== 'published') {
-      const result = await publishToThreads({
-        text: payload.threads.text,
-        userId: process.env.THREADS_USER_ID || '',
-        accessToken: process.env.THREADS_ACCESS_TOKEN || '',
-        dryRun
-      });
-      actions.push({ type: 'social', key, channel: 'threads', result });
-      if (!dryRun && result.status === 'published') {
-        published.social[key].threads = result;
-      }
-    }
-  }
-
-  if (!dryRun) {
-    await fs.writeFile(PUBLISHED_PATH, JSON.stringify(published, null, 2) + '\n', 'utf8');
-  }
-
-  console.log(JSON.stringify({ dryRun, actions }, null, 2));
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

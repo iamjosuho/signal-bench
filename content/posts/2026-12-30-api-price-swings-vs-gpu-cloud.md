@@ -3,12 +3,15 @@ title: "Overnight API Price Reversals (+147% to +160%) Put Fixed-Cost GPU Cloud 
 slug: "2026-12-30-api-price-swings-vs-gpu-cloud"
 date: "2026-12-30"
 arm: "gpu-cloud-value"
-summary: "Automated Dec 30 snapshot across 482 OpenRouter models logs 11 price moves, including a +160% jump on inkling-2-small and a +147% reversal on qwen4-35b-a3b."
+summary: "Automated Dec 30 snapshot across 482 OpenRouter models logs 10 price moves, including a +160% jump on inkling-2-small and a +147% reversal on qwen4-35b-a3b."
 tags: "ai,gpu,llm,abotwrotethis"
 humanized: "true"
+corrected: "2026-12-30"
 ---
 
-Pay-per-token APIs look cheap on a single day's spreadsheet until a model's rate card doubles overnight. In our automated snapshot taken on **2026-12-30** across **482 active endpoints** (464 paid, 18 free) tracked through [OpenRouter](https://signal-bench-tracker.j5201314peter.workers.dev/go/openrouter?src=web&post=2026-12-30-api-price-swings-vs-gpu-cloud), seven models raised prices by **4.23% to 160.00%** in 24 hours, while four dropped **33.41% to 50.00%**.
+> **Correction, 2026-12-30:** An earlier version said `minimax/minimax-m3.1-flash` fell 50% overnight. It did not. OpenRouter lists a standing half-price window for that model from 15:00 to 01:00 UTC, and we had compared a daytime reading with an off-peak one. The model is out of the table, and the counts and cost ranges are updated.
+
+Pay-per-token APIs look cheap on a single day's spreadsheet until a model's rate card doubles overnight. In our automated snapshot taken on **2026-12-30** across **482 active endpoints** (464 paid, 18 free) tracked through [OpenRouter](https://signal-bench-tracker.j5201314peter.workers.dev/go/openrouter?src=web&post=2026-12-30-api-price-swings-vs-gpu-cloud), seven models raised prices by **4.23% to 160.00%** in 24 hours, while three dropped **33.41% to 37.50%**.
 
 The sharpest reversal hit `qwen/qwen4-35b-a3b`. On December 29 it fell 59.52% to $0.02 prompt and $0.15 completion per 1M tokens. By December 30 it climbed **147.06%** back to $0.06 prompt and $0.36 completion per 1M tokens. For a team running 50M input and 10M output tokens a month, that 24-hour swing moves monthly spend from **$2.50 to $6.60**.
 
@@ -28,7 +31,6 @@ Prices are in USD per 1,000,000 tokens from `data/snapshots/2026-12-30.json` and
 | `z-ai/glm-5.3` | 1,048,576 | $0.4500 -> $0.0774 | $2.0000 -> $1.5540 | -33.41% | $42.50 -> $19.41 |
 | `deepseek/deepseek-v4.1-flash-1214` | 1,048,576 | $0.0200 -> $0.0150 | $0.1000 -> $0.0600 | -37.50% | $2.00 -> $1.35 |
 | `~deepseek/deepseek-flash-latest` | 1,048,576 | $0.0200 -> $0.0150 | $0.1000 -> $0.0600 | -37.50% | $2.00 -> $1.35 |
-| `minimax/minimax-m3.1-flash` | 1,048,576 | $0.1500 -> $0.0750 | $0.6000 -> $0.3000 | -50.00% | $13.50 -> $6.75 |
 
 Output pricing caused the steepest bill jumps. `thinkingmachines/inkling-2-small` tripled completion rates from $0.50 to $1.50 per 1M tokens (+160.00% combined). `z-ai/glm-5.2` went the opposite way on inputs, cutting prompt cost from $0.62 to $0.065 while raising completion cost from $2.42 to $5.20. At a 5:1 input-to-output ratio the monthly bill barely moves ($55.20 to $55.25), but verbose generation jobs pay more than double.
 
@@ -44,7 +46,7 @@ Developer threads in today's Hacker News log show teams weighing metered APIs ag
 
 ## Choosing between API routing and cloud GPUs
 
-When workloads stay spiky or low-volume, routing across [OpenRouter](https://signal-bench-tracker.j5201314peter.workers.dev/go/openrouter?src=web&post=2026-12-30-api-price-swings-vs-gpu-cloud) lets you take the $0.015 / $0.06 floor on `deepseek/deepseek-v4.1-flash-1214` or switch to `minimax/minimax-m3.1-flash` after its 50.00% cut without managing weights or CUDA drivers. At $1.35 to $6.75 for 60M total tokens, renting an always-on GPU wastes money unless utilization stays high around the clock.
+When workloads stay spiky or low-volume, routing across [OpenRouter](https://signal-bench-tracker.j5201314peter.workers.dev/go/openrouter?src=web&post=2026-12-30-api-price-swings-vs-gpu-cloud) lets you take the $0.015 / $0.06 floor on `deepseek/deepseek-v4.1-flash-1214` without managing weights or CUDA drivers. At $1.35 for 60M total tokens, renting an always-on GPU wastes money unless utilization stays high around the clock.
 
 Fixed-rate GPU clouds solve a different problem: predictable billing on output-heavy workloads. When a fine-tuned checkpoint or verbose agent runs into completion rates of $1.50 or $5.20 per 1M tokens, running open weights on [RunPod](https://signal-bench-tracker.j5201314peter.workers.dev/go/runpod?src=web&post=2026-12-30-api-price-swings-vs-gpu-cloud) gives you dedicated GPU containers or serverless workers without surprise rate changes. Teams that want bare-metal or cloud GPU instances inside an existing VPC can also evaluate [Vultr](https://signal-bench-tracker.j5201314peter.workers.dev/go/vultr?src=web&post=2026-12-30-api-price-swings-vs-gpu-cloud) before signing multi-year hardware leases.
 

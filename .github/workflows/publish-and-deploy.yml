@@ -55,6 +55,7 @@ jobs:
           command: deploy
 
       - name: Publish new content to official free APIs
+        id: publish
         env:
           DRY_RUN: ${{ vars.PUBLISH_DRY_RUN || 'false' }}
           DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
@@ -64,7 +65,9 @@ jobs:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
         run: npm run publish
 
+      # Runs even when a channel failed, so receipts for the channels that succeeded are kept.
       - name: Commit publish receipts
+        if: ${{ always() && steps.publish.outcome != 'skipped' }}
         run: |
           git config user.name "signal-bench-bot"
           git config user.email "signal-bench-bot@users.noreply.github.com"

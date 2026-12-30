@@ -12,6 +12,7 @@ Every decision you make MUST be written to files in this repository before pushi
 1. **Sync Latest State**
    - Run `git pull --rebase origin main` (if remote exists; if offline/no remote yet, continue locally).
    - If today's `data/snapshots/YYYY-MM-DD.json` does not exist yet, run `npm run collect:snapshot`.
+   - Never edit, delete or re-collect an existing snapshot. The first good one of the day is final because articles cite it.
    - Run `npm run ledger:update` so `state/ledger.json` reflects the newest views and clicks.
    - Check if `decisions/YYYY-MM-DD-cycle.md` already exists for today. If it does, stop immediately (idempotent: max 1 cycle per day).
 
@@ -45,10 +46,15 @@ Every decision you make MUST be written to files in this repository before pushi
      - Length: 500–900 words of crisp, data-first English for developers.
      - Must include at least ONE Markdown data table derived verbatim from `data/snapshots/YYYY-MM-DD.json`.
      - Route all featured tool links through `${trackerBaseUrl}/go/<tool-slug>?src=web&post=<slug>` (never raw unverified URLs).
-     - Must include a clear footer disclosure noting BOTH that the report uses an **automated** data pipeline and that outbound links may be **affiliate** links.
+     - `validate` checks every dollar figure (title, summary, body) against that day's snapshot, using the previous snapshot for "Prev" values. Start table rows with the model ID in backticks, put the workload in cost column headers (`20M in + 2M out`), and name the model in backticks when quoting its price in prose.
+     - A model with `tod` rates in `priceIndex` has a standing time-of-day schedule. `p`/`c` hold its highest rate. Never describe the cheaper window as a price drop.
+     - Directly after EVERY link to a tool with an `affiliateUrl` in `state/affiliates.json`, write `(we are an independent affiliate of <Tool name> and may receive compensation for referrals)`. A footer alone is not enough.
+     - Must also include a clear footer disclosure noting BOTH that the report uses an **automated** data pipeline and that outbound links may be **affiliate** links.
    - **Social Payload**: Write `content/social/YYYY-MM-DD-<slug>.json`:
      - `date`, `postSlug`, `bluesky.text` (<= 290 chars, punchy data insight + canonical article URL), and `threads.text` (<= 480 chars, data insight + canonical article URL).
      - Never drop raw affiliate links in social posts; link to the canonical SignalBench report page.
+
+   - **Corrections**: When fixing a published article, keep its slug, add a dated correction note and set `corrected: "YYYY-MM-DD"` in the frontmatter. The publisher never posts corrected articles or their social payloads.
 
 5.5. **Mandatory Humanizer Pass (Pre-Publish Gate)**
    - Before validating or committing, read `/Users/zhaoshouhao/.gemini/config/skills/humanizer/SKILL.md` and run a full Humanizer pass over the prose of BOTH `content/posts/YYYY-MM-DD-<slug>.md` and `content/social/YYYY-MM-DD-<slug>.json`.
