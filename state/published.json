@@ -15,6 +15,14 @@
         "url": "https://dev.to/suho_jo/fast-llm-prices-dropped-up-to-595-overnight-what-that-changes-for-voice-agent-stacks-46i9",
         "publishedAt": "2026-12-29T00:33:33.455Z"
       }
+    },
+    "2026-12-30-api-price-swings-vs-gpu-cloud": {
+      "devto": {
+        "status": "published",
+        "id": 5409691,
+        "url": "https://dev.to/suho_jo/overnight-api-price-reversals-147-to-160-put-fixed-cost-gpu-cloud-back-on-the-table-5b2o",
+        "publishedAt": "2026-12-30T00:33:37.928Z"
+      }
     }
   },
   "social": {
@@ -32,6 +40,14 @@
         "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5rfsfochh2q",
         "cid": "bafyreicvgawrpzwux27q4rkxnuah7p7p34t3tnlazacytcyydjjqpsgbfq",
         "publishedAt": "2026-12-29T00:33:34.070Z"
+      }
+    },
+    "2026-12-30-api-price-swings-vs-gpu-cloud": {
+      "bluesky": {
+        "status": "published",
+        "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5twbhhtxx23",
+        "cid": "bafyreifswfiigk3e7q2otk6d4mzfiu3ephr26yweliyfktton5puvrndsa",
+        "publishedAt": "2026-12-30T00:33:38.628Z"
       }
     }
   }
