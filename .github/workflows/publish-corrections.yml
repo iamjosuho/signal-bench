@@ -1,0 +1,55 @@
+name: Publish Corrections
+
+# Manual only. Run with dry_run first, read the output, then run once with it off.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Show what would change without changing it
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-main-write
+  cancel-in-progress: false
+
+jobs:
+  correct:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run unit tests and cycle guardrails
+        run: npm test && npm run validate
+
+      - name: Correct published posts
+        id: correct
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+        run: npm run corrections
+
+      # Runs even when a correction failed, so the receipt of a reply that was posted is kept.
+      - name: Commit correction receipts
+        if: ${{ always() && !inputs.dry_run && steps.correct.outcome != 'skipped' }}
+        run: |
+          git config user.name "signal-bench-bot"
+          git config user.email "signal-bench-bot@users.noreply.github.com"
+          git add state/corrections.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(publish): record correction receipts"
+            git pull --rebase origin main
+            git push
+          fi
