@@ -25,11 +25,11 @@ Paste the returned `database_id` into `worker/wrangler.toml`, set a random stats
   - `STATS_API_TOKEN` (same random token set on the Cloudflare Worker)
   - `DEVTO_API_KEY` (from DEV.to Settings -> Extensions -> Generate API Key)
   - `BLUESKY_APP_PASSWORD` (optional; from Bluesky Settings -> App Passwords)
-  - `THREADS_ACCESS_TOKEN` (optional; from Meta Threads API App Dashboard)
+  - `THREADS_ACCESS_TOKEN` (optional; from Meta Threads API App Dashboard; lasts 60 days, see "Threads token" in `AGENT_PLAYBOOK.md`)
 - **Variables** (`Settings -> Secrets and variables -> Actions -> Variables`):
   - `TRACKER_BASE_URL` (e.g. `https://signal-bench-tracker.<your-subdomain>.workers.dev`)
   - `BLUESKY_HANDLE` (optional, e.g. `signalbench.bsky.social`)
-  - `THREADS_USER_ID` (optional)
+  - `THREADS_USER_ID` (optional; Threads stays off without it. Only articles from `startDate` in `config/threads.json` on are posted)
   - `ENABLE_PAGES_DEPLOY` (`true` after Cloudflare Pages project is created)
   - `ENABLE_WORKER_DEPLOY` (`true` after `database_id` is set)
   - `PUBLISH_DRY_RUN` (`true` to test, then `false` to publish live)
