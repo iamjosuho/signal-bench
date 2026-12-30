@@ -1,13 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { isThreadsEligible, redactToken, threadsRequest } from './threads-api.mjs';
+import { loadGateContext, notPending, runGate, taipeiDate } from './social-gate.mjs';
+import { fingerprint } from './social-review.mjs';
+import { findNearDuplicate, NEAR_DUPLICATE, normalizeText } from './social-rules.mjs';
+import { redactToken, threadsRequest } from './threads-api.mjs';
 import { parseFrontmatter } from './validate-cycle.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const PUBLISHED_PATH = path.join(ROOT_DIR, 'state', 'published.json');
 const CONFIG_PATH = path.join(ROOT_DIR, 'config', 'site.json');
-const THREADS_CONFIG_PATH = path.join(ROOT_DIR, 'config', 'threads.json');
 const POSTS_DIR = path.join(ROOT_DIR, 'content', 'posts');
 const SOCIAL_DIR = path.join(ROOT_DIR, 'content', 'social');
 
@@ -81,6 +83,22 @@ async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, apiKey,
   return { status: 'published', id: data.id, url: data.url, publishedAt: new Date().toISOString() };
 }
 
+// An earlier copy of this post on the channel, found by its article link or, for a standalone post,
+// by its exact text. Anything else that is nearly the same blocks publishing.
+function findEarlierCopy({ text, postUrl, recentPosts, channel }) {
+  const copy = recentPosts.find((post) =>
+    postUrl ? post.text?.includes(postUrl) : normalizeText(post.text) === normalizeText(text)
+  );
+  if (copy) {
+    return copy;
+  }
+  const nearest = findNearDuplicate(text, recentPosts.map((post) => post.text).filter(Boolean));
+  if (nearest.score >= NEAR_DUPLICATE.fail) {
+    throw new Error(`refused: near-duplicate of a post already on ${channel} ("${nearest.text.slice(0, 60)}")`);
+  }
+  return null;
+}
+
 async function publishToBluesky({ text, postUrl, handle, appPassword, dryRun }) {
   if (!handle || !appPassword) {
     return { status: 'skipped', reason: 'missing_bluesky_credentials' };
@@ -106,9 +124,12 @@ async function publishToBluesky({ text, postUrl, handle, appPassword, dryRun }) 
   if (!listRes.ok) {
     throw new Error(`Bluesky duplicate check failed (${listRes.status}); not publishing`);
   }
-  const existing = (await listRes.json()).records.find((r) => r.value?.text?.includes(postUrl));
+  const recentPosts = (await listRes.json()).records
+    .filter((r) => !r.value?.reply)
+    .map((r) => ({ uri: r.uri, cid: r.cid, text: r.value?.text, createdAt: r.value?.createdAt }));
+  const existing = findEarlierCopy({ text, postUrl, recentPosts, channel: 'Bluesky' });
   if (existing) {
-    return { status: 'published', uri: existing.uri, cid: existing.cid, publishedAt: existing.value.createdAt, recovered: true };
+    return { status: 'published', uri: existing.uri, cid: existing.cid, publishedAt: existing.createdAt, recovered: true };
   }
 
   const record = {
@@ -158,7 +179,7 @@ async function waitForThreadsContainer({ containerId, accessToken, sleep }) {
   }
 }
 
-async function publishToThreads({ text, postUrl, userId, accessToken, dryRun, sleep }) {
+async function publishToThreads({ text, topicTag, postUrl, userId, accessToken, dryRun, sleep }) {
   if (!userId || !accessToken) {
     return { status: 'skipped', reason: 'missing_threads_credentials' };
   }
@@ -172,7 +193,7 @@ async function publishToThreads({ text, postUrl, userId, accessToken, dryRun, sl
     params: { fields: 'id,text,timestamp', limit: '100' },
     action: 'duplicate check'
   });
-  const existing = recent.data.find((post) => post.text?.includes(postUrl));
+  const existing = findEarlierCopy({ text, postUrl, recentPosts: recent.data, channel: 'Threads' });
   if (existing) {
     return { status: 'published', id: existing.id, publishedAt: existing.timestamp, recovered: true };
   }
@@ -180,7 +201,7 @@ async function publishToThreads({ text, postUrl, userId, accessToken, dryRun, sl
   const container = await threadsRequest(`${user}/threads`, {
     accessToken,
     method: 'POST',
-    params: { media_type: 'TEXT', text },
+    params: { media_type: 'TEXT', text, ...(topicTag === undefined ? {} : { topic_tag: topicTag }) },
     action: 'create'
   });
   if (!container.id) {
@@ -207,7 +228,10 @@ export async function publishPending({
   env,
   dryRun,
   save,
-  sleep = delay
+  sleep = delay,
+  today = taipeiDate(),
+  // Fails closed: a caller that forgets the gate cannot post.
+  gate = async () => ({ errors: ['no gate was run'] })
 }) {
   published.posts = published.posts || {};
   published.social = published.social || {};
@@ -216,11 +240,6 @@ export async function publishPending({
   const urlFor = (slug) => `${siteBaseUrl.replace(/\/$/, '')}/posts/${slug}/`;
   // A corrected article is a fix to something already announced, never a new announcement.
   const correctedSlugs = new Set(posts.filter((post) => post.fields.corrected).map((post) => post.slug));
-  // Threads joined later than the other channels. Older articles have no Threads receipt and must
-  // not be backfilled.
-  const threadsSlugs = new Set(
-    posts.filter((post) => isThreadsEligible(post.fields.date, threadsStartDate)).map((post) => post.slug)
-  );
 
   async function run(receipts, channel, label, publish) {
     if (receipts[channel]?.status === 'published') {
@@ -255,34 +274,43 @@ export async function publishPending({
     );
   }
 
+  const publishers = {
+    bluesky: (entry, postUrl) =>
+      publishToBluesky({
+        text: entry.text,
+        postUrl,
+        handle: env.BLUESKY_HANDLE || '',
+        appPassword: env.BLUESKY_APP_PASSWORD || '',
+        dryRun
+      }),
+    threads: (entry, postUrl) =>
+      publishToThreads({
+        text: entry.text,
+        topicTag: entry.topicTag,
+        postUrl,
+        userId: env.THREADS_USER_ID || '',
+        accessToken: env.THREADS_ACCESS_TOKEN || '',
+        dryRun,
+        sleep
+      })
+  };
   for (const { key, payload } of socials) {
-    if (correctedSlugs.has(payload.postSlug)) {
-      continue;
-    }
-    published.social[key] = published.social[key] || {};
-    const postUrl = urlFor(payload.postSlug);
-    if (payload.bluesky) {
-      await run(published.social[key], 'bluesky', { type: 'social', key }, () =>
-        publishToBluesky({
-          text: payload.bluesky.text,
-          postUrl,
-          handle: env.BLUESKY_HANDLE || '',
-          appPassword: env.BLUESKY_APP_PASSWORD || '',
-          dryRun
-        })
-      );
-    }
-    if (payload.threads && threadsSlugs.has(payload.postSlug)) {
-      await run(published.social[key], 'threads', { type: 'social', key }, () =>
-        publishToThreads({
-          text: payload.threads.text,
-          postUrl,
-          userId: env.THREADS_USER_ID || '',
-          accessToken: env.THREADS_ACCESS_TOKEN || '',
-          dryRun,
-          sleep
-        })
-      );
+    for (const [channel, publish] of Object.entries(publishers)) {
+      // Old, corrected, expired and already published posts. Threads joined later than the other
+      // channels, so articles from before its start date have no receipt and must not be backfilled.
+      if (notPending({ key, payload, channel, posts, published, threadsStartDate, today })) {
+        continue;
+      }
+      published.social[key] = published.social[key] || {};
+      await run(published.social[key], channel, { type: 'social', key }, async () => {
+        const { errors } = await gate({ key, payload, channel });
+        if (errors.length > 0) {
+          throw new Error(`refused by the gate: ${errors.join('; ')}`);
+        }
+        const entry = payload[channel];
+        const result = await publish(entry, payload.standalone === true ? undefined : urlFor(payload.postSlug));
+        return result.status === 'published' ? { ...result, textHash: fingerprint({ channel, ...entry }) } : result;
+      });
     }
   }
 
@@ -310,12 +338,15 @@ export async function loadContent() {
 async function main() {
   const dryRun = process.env.DRY_RUN === 'true';
   const siteConfig = JSON.parse(await fs.readFile(CONFIG_PATH, 'utf8'));
-  const threadsConfig = JSON.parse(await fs.readFile(THREADS_CONFIG_PATH, 'utf8'));
   const published = JSON.parse(await fs.readFile(PUBLISHED_PATH, 'utf8'));
+  const content = await loadContent();
+  const context = await loadGateContext(content);
   const { actions, failures } = await publishPending({
-    ...(await loadContent()),
+    ...content,
     siteBaseUrl: siteConfig.siteBaseUrl,
-    threadsStartDate: threadsConfig.startDate,
+    threadsStartDate: context.threadsStartDate,
+    today: context.today,
+    gate: ({ key, payload, channel }) => runGate({ key, payload, channel, context, live: true }),
     published,
     env: process.env,
     dryRun,

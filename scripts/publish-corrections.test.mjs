@@ -1,13 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyCorrections, devtoArticleId } from './publish-corrections.mjs';
+import { CRITERIA, fingerprint } from './social-review.mjs';
 
 const URL_P1 = 'https://site.dev/posts/p1/';
-const TEXT = `Korrektur é: ${URL_P1}`;
+const TEXT = `The é in this text is for the byte offset: ${URL_P1}`;
 const PARENT = { status: 'published', uri: 'at://did:x/app.bsky.feed.post/1', cid: 'c1' };
 const PUBLISHED = {
   posts: { p0: { devto: { status: 'published', id: 6 } }, p1: { devto: { status: 'published', id: 7 } } },
   social: { p1: { bluesky: PARENT } }
+};
+const REVIEWS = {
+  'correction-p1': {
+    bluesky: {
+      author: 'writer',
+      attempts: [
+        {
+          hash: fingerprint({ channel: 'bluesky', text: TEXT }),
+          reviewer: 'reviewer',
+          scores: Object.fromEntries(CRITERIA.map((name) => [name, { score: 2, reason: 'a reason that is long enough' }]))
+        }
+      ]
+    }
+  }
 };
 const reply = (text, parent = PARENT.uri) => ({
   uri: 'at://did:x/app.bsky.feed.post/2',
@@ -53,6 +68,7 @@ async function correct(t, live, options = {}) {
     posts: [{ slug: 'p1', fields: { title: 'New title', tags: 'other', corrected: '2026-12-30' }, body: 'new\nsame\n', ...options.post }],
     published: PUBLISHED,
     receipts,
+    reviews: options.reviews ?? REVIEWS,
     siteBaseUrl: 'https://site.dev',
     env: { DEVTO_API_KEY: 'k', BLUESKY_HANDLE: 'h', BLUESKY_APP_PASSWORD: 'p' },
     dryRun: options.dryRun ?? false,
@@ -127,5 +143,12 @@ test('an article that is not marked corrected is refused', async (t) => {
   const live = fakeLive();
   const { failures } = await correct(t, live, { post: { fields: {} } });
   assert.equal(failures.length, 1);
+  assert.deepEqual(live.writes, []);
+});
+
+test('a correction reply without a passing review is refused', async (t) => {
+  const live = fakeLive();
+  const { failures } = await correct(t, live, { correction: { blueskyReply: TEXT }, reviews: {} });
+  assert.match(failures[0].error, /has no review/);
   assert.deepEqual(live.writes, []);
 });

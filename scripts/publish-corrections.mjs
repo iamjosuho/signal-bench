@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { buildBlueskyFacets, loadContent } from './publish-channels.mjs';
+import { checkReview, loadReviews } from './social-review.mjs';
+import { checkText } from './social-rules.mjs';
 
 // Pushes corrections to posts that are already live: rewrites the DEV.to body and adds one Bluesky
 // reply. Reads config/corrections.json (what to correct) and state/published.json (where it is live).
@@ -155,7 +157,7 @@ export async function replyOnBluesky({ parent, text, handle, appPassword, dryRun
 }
 
 // One failing correction does not stop the others, and each reply receipt is saved as soon as it exists.
-export async function applyCorrections({ corrections, posts, published, receipts, siteBaseUrl, env, dryRun, save }) {
+export async function applyCorrections({ corrections, posts, published, receipts, reviews = {}, siteBaseUrl, env, dryRun, save }) {
   const actions = [];
   const failures = [];
   async function run(slug, channel, correct) {
@@ -189,6 +191,12 @@ export async function applyCorrections({ corrections, posts, published, receipts
         if (recorded) {
           return { status: 'already_recorded', uri: recorded.uri };
         }
+        // A correction quotes the wrong price, so the price rules do not apply to it. The rest does.
+        const reply = { channel: 'bluesky', text: correction.blueskyReply };
+        const problems = [...checkText(reply).errors, ...checkReview({ reviews, key: `correction-${slug}`, ...reply })];
+        if (problems.length > 0) {
+          throw new Error(`refused by the gate: ${problems.join('; ')}`);
+        }
         const result = await replyOnBluesky({
           parent: published.social?.[slug]?.bluesky,
           text: correction.blueskyReply,
@@ -216,6 +224,7 @@ async function main() {
     posts: (await loadContent()).posts,
     published: await readJson(PUBLISHED_PATH),
     receipts: await readJson(RECEIPTS_PATH),
+    reviews: await loadReviews(),
     siteBaseUrl: (await readJson(CONFIG_PATH)).siteBaseUrl,
     env: process.env,
     dryRun,

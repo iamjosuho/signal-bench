@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { gatePending, loadGateContext } from './social-gate.mjs';
+import { CHANNELS, checkText, escapeRegExp, parseWorkload } from './social-rules.mjs';
 import { isIsoDate } from './threads-api.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
@@ -33,10 +35,6 @@ export function extractGoSlugs(text) {
   return [...slugs];
 }
 
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 // Every link that can earn commission must be followed directly by its own disclosure, e.g.
 // [ElevenLabs](.../go/elevenlabs?...) (we are an independent affiliate of ElevenLabs and may receive compensation for referrals)
 export function findUndisclosedAffiliateLinks(text, tools) {
@@ -54,55 +52,6 @@ export function findUndisclosedAffiliateLinks(text, tools) {
     const ok = (text.match(disclosed) || []).length;
     if (ok < total) {
       errors.push(`${total - ok} ${tool.name} affiliate link(s) without an adjacent disclosure`);
-    }
-  }
-  return errors;
-}
-
-const THREADS_MAX_LENGTH = 500;
-const THREADS_MAX_LINKS = 5;
-// Words that are common in English and rare in other Latin-script languages.
-const ENGLISH_WORDS = new Set(
-  'the and of to from with for is are was were at by its this that than when while now up under between'.split(' ')
-);
-
-export function validateThreadsText({ text, tools, articleUrl }) {
-  const errors = [];
-  // Threads counts emoji by their UTF-8 bytes and does not say how it counts other non-ASCII
-  // characters, so every character is counted in bytes. That can only be stricter.
-  const length = Buffer.byteLength(text, 'utf8');
-  if (length > THREADS_MAX_LENGTH) {
-    errors.push(`threads.text exceeds ${THREADS_MAX_LENGTH} characters (${length}, counted as UTF-8 bytes)`);
-  }
-
-  const urls = new Set((text.match(/https?:\/\/[^\s)]+/gi) || []).map((url) => url.replace(/[.,;:!?]+$/, '')));
-  if (urls.size > THREADS_MAX_LINKS) {
-    errors.push(`threads.text has ${urls.size} links, Threads allows ${THREADS_MAX_LINKS}`);
-  }
-  // The publisher finds an earlier copy of the post by this URL, so without it a retry could post twice.
-  if (articleUrl && !urls.has(articleUrl)) {
-    errors.push(`threads.text must link to ${articleUrl}`);
-  }
-
-  const prose = text.replace(/https?:\/\/\S+/gi, ' ');
-  const foreign = [...prose].some((char) => /\p{L}/u.test(char) && !/\p{Script=Latin}/u.test(char));
-  const englishWords = new Set((prose.toLowerCase().match(/[a-z]+/g) || []).filter((word) => ENGLISH_WORDS.has(word)));
-  if (foreign || englishWords.size < 3) {
-    errors.push('threads.text must be written in English');
-  }
-
-  for (const [slug, tool] of Object.entries(tools || {})) {
-    if (!tool.affiliateUrl) {
-      continue;
-    }
-    const target = `(?:/go/${escapeRegExp(slug)}(?![a-z0-9-])|${escapeRegExp(tool.affiliateUrl)})`;
-    const total = (text.match(new RegExp(target, 'gi')) || []).length;
-    const disclosed = new RegExp(
-      `${target}[^\\s()]*\\s+\\([^)\\n]*independent affiliate of ${escapeRegExp(tool.name)}\\b[^)\\n]*may (?:receive compensation|be compensated)[^)\\n]*\\)`,
-      'gi'
-    );
-    if ((text.match(disclosed) || []).length < total) {
-      errors.push(`threads.text links to ${tool.name} without an affiliate disclosure directly after the link`);
     }
   }
   return errors;
@@ -155,9 +104,8 @@ export function validatePriceFigures({ fields, body, snapshot, previousSnapshot 
     }
     if (!header) {
       header = cells.map((label) => {
-        const load = label.match(/([\d.]+)M\s+in\b.*?([\d.]+)M\s+out\b/i);
-        if (load) {
-          const workload = { input: Number(load[1]), output: Number(load[2]) };
+        const workload = parseWorkload(label);
+        if (workload) {
           workloads.push(workload);
           return { label, workload };
         }
@@ -304,13 +252,12 @@ export function validateSocialPayload({ fileName, payload, validToolSlugs, tools
   if (!payload.date || !/^\d{4}-\d{2}-\d{2}$/.test(payload.date)) {
     errors.push(`${fileName}: invalid or missing date`);
   }
-  if (!payload.postSlug) {
-    errors.push(`${fileName}: missing postSlug`);
+  if (!payload.postSlug && payload.standalone !== true) {
+    errors.push(`${fileName}: missing postSlug (or "standalone": true)`);
   }
 
-  const channels = ['bluesky', 'threads'];
   let enabledCount = 0;
-  for (const channel of channels) {
+  for (const channel of CHANNELS) {
     const entry = payload[channel];
     if (!entry) {
       continue;
@@ -323,8 +270,9 @@ export function validateSocialPayload({ fileName, payload, validToolSlugs, tools
       errors.push(`${fileName}: bluesky.text exceeds 300 characters (${entry.text.length})`);
     }
     if (channel === 'threads' && typeof entry.text === 'string') {
-      const articleUrl = siteBaseUrl && `${siteBaseUrl.replace(/\/$/, '')}/posts/${payload.postSlug}/`;
-      errors.push(...validateThreadsText({ text: entry.text, tools, articleUrl }).map((e) => `${fileName}: ${e}`));
+      const articleUrl = siteBaseUrl && payload.postSlug && `${siteBaseUrl.replace(/\/$/, '')}/posts/${payload.postSlug}/`;
+      const { errors: textErrors } = checkText({ channel, text: entry.text, topicTag: entry.topicTag, tools, articleUrl });
+      errors.push(...textErrors.map((e) => `${fileName}: threads.text ${e}`));
     }
     for (const slug of extractGoSlugs(`${entry.text || ''} ${entry.linkUrl || ''}`)) {
       if (!validToolSlugs.has(slug)) {
@@ -432,6 +380,19 @@ async function runCli() {
     }
   }
 
+  // Everything still waiting to be posted must pass the full gate, including its review.
+  const { loadContent } = await import('./publish-channels.mjs');
+  const gated = await gatePending(await loadGateContext(await loadContent()));
+  const warnings = [];
+  for (const { key, channel, errors: gateErrors = [], warnings: gateWarnings = [], skipped } of gated) {
+    errors.push(...gateErrors.map((e) => `${key} (${channel}): ${e}`));
+    warnings.push(...gateWarnings.map((w) => `${key} (${channel}): ${w}`));
+    if (skipped) warnings.push(`${key} (${channel}): ${skipped}, it will never be posted`);
+  }
+  for (const warning of warnings) {
+    console.warn(`Warning: ${warning}`);
+  }
+
   if (errors.length > 0) {
     console.error('Validation failed:');
     for (const err of errors) {
@@ -445,7 +406,8 @@ async function runCli() {
       {
         status: 'ok',
         postsValidated: postFiles.length,
-        socialValidated: socialFiles.length
+        socialValidated: socialFiles.length,
+        socialWaiting: gated.filter((result) => !result.skipped).length
       },
       null,
       2

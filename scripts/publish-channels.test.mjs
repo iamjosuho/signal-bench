@@ -31,11 +31,13 @@ async function publish(t, channels, published, fields = {}) {
   t.mock.method(globalThis, 'fetch', channels.fetch);
   const result = await publishPending({
     posts: [{ slug: 'p1', fields: { title: 'T', tags: 'ai', ...fields }, body: 'B' }],
-    socials: [{ key: 'p1', payload: { postSlug: 'p1', bluesky: { text: `Hi ${POST_URL}` } } }],
+    socials: [{ key: 'p1', payload: { date: '2026-12-30', postSlug: 'p1', bluesky: { text: `Hi ${POST_URL}` } } }],
     siteBaseUrl: 'https://site.dev',
     published,
     env: ENV,
     dryRun: false,
+    today: '2026-12-30',
+    gate: async () => ({ errors: [] }),
     save: async (state) => saves.push(structuredClone(state))
   });
   t.mock.restoreAll();
