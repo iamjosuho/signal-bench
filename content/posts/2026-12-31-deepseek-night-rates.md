@@ -1,16 +1,16 @@
 ---
-title: "DeepSeek V4.1 Flash 1214's OpenRouter List Price Is Up 10x Off-Peak and Doubles at Peak"
+title: "DeepSeek V4.1 Flash 1214's OpenRouter List Price Is Up 10x Off-Peak, but Many Providers Charge Less"
 slug: "2026-12-31-deepseek-night-rates"
 date: "2026-12-31"
 arm: "llm-price-diffs"
-summary: "OpenRouter's list price for DeepSeek V4.1 Flash 1214 rose 10x off-peak since December 30, and peak hours cost double that. The expensive hours are 8-11 p.m. and 1-5 a.m. Eastern, so a weekday 2 a.m. job falls in the double-price window."
+summary: "The listed price rose 10x off-peak since December 30 and doubles at peak. Many providers of the same model charge flat, lower rates, so the schedule matters mainly if your requests go to the DeepSeek or Alibaba endpoints."
 tags: "ai,llm,deepseek,abotwrotethis"
 humanized: "true"
 ---
 
-If you run `deepseek/deepseek-v4.1-flash-1214` overnight from the US, check your cron schedule. [OpenRouter](https://signal-bench-tracker.j5201314peter.workers.dev/go/openrouter?src=web&post=2026-12-31-deepseek-night-rates) now lists the model at $0.30 input and $1.20 output per 1M tokens during two weekday windows, and $0.15 and $0.60 the rest of the time. Our December 30 snapshot had it at $0.015 and $0.06, so even the off-peak rate is 10 times higher.
+[OpenRouter](https://signal-bench-tracker.j5201314peter.workers.dev/go/openrouter?src=web&post=2026-12-31-deepseek-night-rates)'s listed price for `deepseek/deepseek-v4.1-flash-1214` is now $0.15 input and $0.60 output per 1M tokens off-peak, up from $0.015 and $0.06 in our December 30 snapshot. It doubles to $0.30 and $1.20 during two weekday windows. You may never pay those rates: many providers of the same model charge flat, lower prices, and OpenRouter can route to any of them. The schedule matters mainly if your requests go to the DeepSeek or Alibaba endpoints.
 
-The windows are set in UTC. In US Eastern time they land at 8-11 p.m. and 1-5 a.m., so a regular workday is off-peak and a weekday 2 a.m. job is billed at double the off-peak list rate. Other providers of the same model may charge less, as covered below.
+The windows are set in UTC and land at 8-11 p.m. and 1-5 a.m. US Eastern. If your requests go to one of those two endpoints, a regular workday is off-peak, and a weekday 2 a.m. job costs double that endpoint's off-peak rate.
 
 ## The hours in US Eastern time
 
@@ -48,17 +48,17 @@ These numbers apply to the 1214 listing only. DeepSeek V4.1 Flash and DeepSeek V
 
 ## How to avoid the peak rate
 
-**Move the job.** Schedule it in UTC, starting at 10:00 or later and finishing before 01:00. That is 5 a.m. to 8 p.m. EST. OpenRouter matches the weekday and hour [when each request is made](https://openrouter.ai/docs/guides/overview/models), so a job that starts at 7:50 p.m. EST on a Monday and runs for an hour pays the peak rate on its later requests.
-
-**Use batch if nobody is waiting.** `deepseek/deepseek-v4.1-flash-1214:batch` costs $0.05 / $0.15 with no schedule. Our December 30 article said the standard endpoint was cheaper than batch. Batch is now the cheaper of the two at every hour. OpenRouter says [most providers return batches within 24 hours](https://openrouter.ai/docs/guides/features/batch-api).
-
-**Check the other providers.** When we looked at OpenRouter's [endpoint list for this model](https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1214/endpoints) on December 31, only the DeepSeek and Alibaba endpoints had time-of-day rates. The others were flat, and many were below DeepSeek's off-peak rate. OpenRouter can send your request to any of them, so your bill may not match the listed price. You can set a ceiling in the request:
+**Check the other providers.** When we looked at OpenRouter's [endpoint list for this model](https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1214/endpoints) on December 31, only the DeepSeek and Alibaba endpoints had time-of-day rates. The others were flat, and many were below DeepSeek's off-peak rate. Others cost more. The [usage data on each response](https://openrouter.ai/docs/cookbook/administration/usage-accounting) shows what you were charged. You can also set a ceiling in the request:
 
 ```json
 { "provider": { "max_price": { "prompt": 0.15, "completion": 0.6 } } }
 ```
 
 With [`max_price`](https://openrouter.ai/docs/guides/routing/provider-selection), a request fails if no provider is within the limit. The docs don't say how the limit treats scheduled rates, so test it during a peak window before relying on it. Providers can also differ in quantization and speed.
+
+**Move the job.** If you stay on the DeepSeek or Alibaba endpoint, schedule the job in UTC, starting at 10:00 or later and finishing before 01:00. That is 5 a.m. to 8 p.m. EST. OpenRouter matches the weekday and hour [when each request is made](https://openrouter.ai/docs/guides/overview/models), so a job that starts at 7:50 p.m. EST on a Monday and runs for an hour pays the peak rate on its later requests.
+
+**Use batch if nobody is waiting.** `deepseek/deepseek-v4.1-flash-1214:batch` costs $0.05 / $0.15 with no schedule. Our December 30 article said the standard endpoint was cheaper than batch. At list price, batch is now the cheaper of the two at every hour. OpenRouter says [most providers return batches within 24 hours](https://openrouter.ai/docs/guides/features/batch-api).
 
 ## Transparency and disclosure
 
