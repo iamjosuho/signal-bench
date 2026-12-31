@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { VARIANTS } from './image-card.mjs';
+import { imagePublicPath, imageUrl, loadImages, sha256 } from './social-image.mjs';
 import { parseFrontmatter } from './validate-cycle.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
@@ -136,7 +138,30 @@ function renderMarkdownToHtml(markdown) {
   return html.join('\n');
 }
 
-function renderLayout({ title, description, canonicalUrl, siteConfig, bodyHtml }) {
+function renderPreviewTags({ title, description, canonicalUrl, siteConfig, type, image }) {
+  const tags = [
+    ['property', 'og:type', type],
+    ['property', 'og:site_name', siteConfig.brandName],
+    ['property', 'og:title', title],
+    ['property', 'og:description', description],
+    ['property', 'og:url', canonicalUrl],
+    ['name', 'twitter:card', image ? 'summary_large_image' : 'summary']
+  ];
+  if (image) {
+    tags.push(
+      ['property', 'og:image', image.url],
+      ['property', 'og:image:type', 'image/png'],
+      ['property', 'og:image:width', image.width],
+      ['property', 'og:image:height', image.height],
+      ['property', 'og:image:alt', image.alt],
+      ['name', 'twitter:image', image.url],
+      ['name', 'twitter:image:alt', image.alt]
+    );
+  }
+  return tags.map(([kind, name, content]) => `  <meta ${kind}="${name}" content="${escapeHtml(content)}">`).join('\n');
+}
+
+function renderLayout({ title, description, canonicalUrl, siteConfig, bodyHtml, type = 'website', image }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -145,6 +170,7 @@ function renderLayout({ title, description, canonicalUrl, siteConfig, bodyHtml }
   <title>${escapeHtml(title)} | ${escapeHtml(siteConfig.brandName)}</title>
   <meta name="description" content="${escapeHtml(description)}">
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
+${renderPreviewTags({ title, description, canonicalUrl, siteConfig, type, image })}
   <link rel="alternate" type="application/rss+xml" title="${escapeHtml(siteConfig.brandName)}" href="${escapeHtml(siteConfig.siteBaseUrl)}/rss.xml">
   <style>
     :root { color-scheme: light dark; --bg: #0b0f17; --card: #121826; --text: #e6edf3; --muted: #93a4b8; --accent: #38bdf8; --border: #233044; }
@@ -214,6 +240,15 @@ async function main() {
   await fs.mkdir(path.join(DIST_DIR, 'posts'), { recursive: true });
   await fs.mkdir(POSTS_DIR, { recursive: true });
 
+  // Published under an address that contains the hash, so a changed image never hides behind a cache.
+  const images = await loadImages();
+  await fs.mkdir(path.join(DIST_DIR, 'images'), { recursive: true });
+  for (const [key, { files }] of Object.entries(images)) {
+    for (const [variant, bytes] of Object.entries(files)) {
+      await fs.writeFile(path.join(DIST_DIR, imagePublicPath(key, variant, sha256(bytes))), bytes);
+    }
+  }
+
   const postFiles = (await fs.readdir(POSTS_DIR)).filter((f) => f.endsWith('.md')).sort().reverse();
   const posts = [];
 
@@ -238,7 +273,15 @@ async function main() {
     const postDir = path.join(DIST_DIR, 'posts', slug);
     await fs.mkdir(postDir, { recursive: true });
     const canonicalUrl = `${siteConfig.siteBaseUrl.replace(/\/$/, '')}/posts/${slug}/`;
+    const cover = images[slug]?.files.cover;
     const pageHtml = renderLayout({
+      type: 'article',
+      image: cover && {
+        url: imageUrl(siteConfig.siteBaseUrl, slug, 'cover', sha256(cover)),
+        alt: images[slug].spec.alt,
+        width: VARIANTS.cover.width,
+        height: VARIANTS.cover.height
+      },
       title: post.title,
       description: post.summary,
       canonicalUrl,

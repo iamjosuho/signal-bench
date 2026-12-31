@@ -3,10 +3,27 @@
 //   node scripts/social-gate.mjs [--live]                          checks everything waiting to be published
 //   node scripts/social-gate.mjs packet <key> <channel>             prints what the reviewer gets
 //   node scripts/social-gate.mjs record <key> <channel> <file.json> stores the reviewer's answer
+//   node scripts/social-gate.mjs image-packet <key> <channel>       the same for the image, where channel
+//   node scripts/social-gate.mjs image-record <key> <channel> <file.json>  can also be cover
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
+import { shrink } from './canvas.mjs';
 import { fetchOpenRouterModels } from './collect-snapshot.mjs';
-import { addAttempt, buildPacket, checkReview, loadReviews, REVIEWS_DIR } from './social-review.mjs';
+import { modelIds } from './image-card.mjs';
+import { encodePng } from './png.mjs';
+import { checkImage, checkImageLive, drawnImage, IMAGE_LIMITS, imageFileName, IMAGES_DIR, loadImages } from './social-image.mjs';
+import {
+  addAttempt,
+  addImageAttempt,
+  buildImagePacket,
+  buildPacket,
+  checkImageReview,
+  checkReview,
+  IMAGE_REVIEWS_DIR,
+  loadReviews,
+  REVIEWS_DIR
+} from './social-review.mjs';
 import { CHANNELS, checkModelCounts, checkPrices, checkText, findNearDuplicate, NEAR_DUPLICATE, normalizeText, parseWorkload } from './social-rules.mjs';
 import { isIsoDate, isThreadsEligible } from './threads-api.mjs';
 
@@ -119,16 +136,48 @@ export async function recheckLivePrices({ payload, channel, context, fetchModels
   });
 }
 
+// Layer A and B of the image that goes out with a post. `text` is the post, or the title for a cover.
+function runImageGate({ key, date, channel, text, topicTag, context }) {
+  const { errors, asset } = checkImage({ key, date, channel, text, ...context });
+  if (errors.length === 0) {
+    const { alt, sha256 } = asset;
+    errors.push(...checkImageReview({ imageReviews: context.imageReviews, key, channel, text, topicTag, alt, sha256 }));
+  }
+  return { errors, asset };
+}
+
+async function recheckLiveImage({ key, date, context, fetchModels = fetchOpenRouterModels }) {
+  const live = await fetchModels();
+  if (!live.ok) return [`live prices are not available (${live.error}); not publishing`];
+  return checkImageLive({ key, date, images: context.images, snapshots: context.snapshots, liveIndex: live.priceIndex });
+}
+
+// `image` is only returned when everything passed.
 export async function runGate({ key, payload, channel, context, live = false, fetchModels }) {
   const { errors, warnings } = runRules({ key, payload, channel, context });
   if (errors.length === 0) {
     errors.push(...checkReview({ reviews: context.reviews, key, channel, ...payload[channel] }));
   }
+  const { text, topicTag } = payload[channel];
+  const image = runImageGate({ key, date: payload.date, channel, text, topicTag, context });
+  errors.push(...image.errors);
   if (errors.length === 0 && live) {
     errors.push(...(await recheckLivePrices({ payload, channel, context, fetchModels })));
+    errors.push(...(await recheckLiveImage({ key, date: payload.date, context, fetchModels })));
   }
-  return { errors, warnings };
+  return { errors, warnings, ...(errors.length === 0 ? { image: image.asset } : {}) };
 }
+
+// The cover of an article that is not on DEV.to yet.
+export async function runCoverGate({ slug, fields, context, live = false, fetchModels }) {
+  const { errors, asset } = runImageGate({ key: slug, date: fields.date, channel: 'cover', text: fields.title, context });
+  if (errors.length === 0 && live) {
+    errors.push(...(await recheckLiveImage({ key: slug, date: fields.date, context, fetchModels })));
+  }
+  return { errors, ...(errors.length === 0 ? { image: asset } : {}) };
+}
+
+export const coverPending = ({ slug, fields, published }) => !fields.corrected && published.posts?.[slug]?.devto?.status !== 'published';
 
 async function readJson(...parts) {
   return JSON.parse(await fs.readFile(path.join(ROOT_DIR, ...parts), 'utf8'));
@@ -141,14 +190,16 @@ async function readDated(dir) {
 
 // Everything the gate needs besides the articles and payloads themselves.
 export async function loadGateContext({ posts, socials }) {
-  const [snapshots, telemetry, affiliates, site, threads, published, reviews] = await Promise.all([
+  const [snapshots, telemetry, affiliates, site, threads, published, reviews, imageReviews, images] = await Promise.all([
     readDated('snapshots'),
     readDated('telemetry'),
     readJson('state', 'affiliates.json'),
     readJson('config', 'site.json'),
     readJson('config', 'threads.json'),
     readJson('state', 'published.json'),
-    loadReviews()
+    loadReviews(),
+    loadReviews(IMAGE_REVIEWS_DIR),
+    loadImages()
   ]);
   const latest = telemetry[Object.keys(telemetry).sort().at(-1)];
   // Posts made by hand are only known from telemetry.
@@ -159,6 +210,8 @@ export async function loadGateContext({ posts, socials }) {
     snapshots,
     seenTexts,
     reviews,
+    imageReviews,
+    images,
     published,
     tools: affiliates.tools,
     siteBaseUrl: site.siteBaseUrl,
@@ -176,17 +229,70 @@ export async function gatePending(context, { live = false, fetchModels } = {}) {
         if (skipped === 'expired') results.push({ key, channel, skipped });
         continue;
       }
-      results.push({ key, channel, ...(await runGate({ key, payload, channel, context, live, fetchModels })) });
+      const { errors, warnings } = await runGate({ key, payload, channel, context, live, fetchModels });
+      results.push({ key, channel, errors, warnings });
     }
+  }
+  for (const { slug, fields } of context.posts) {
+    if (!coverPending({ slug, fields, published: context.published })) continue;
+    const { errors } = await runCoverGate({ slug, fields, context, live, fetchModels });
+    results.push({ key: slug, channel: 'cover', errors, warnings: [] });
   }
   return results;
 }
 
-async function saveAttempt({ key, channel, file, verdict }) {
-  await fs.mkdir(REVIEWS_DIR, { recursive: true });
-  await fs.writeFile(path.join(REVIEWS_DIR, `${key}.json`), JSON.stringify(file, null, 2) + '\n', 'utf8');
+async function saveAttempt({ key, channel, file, verdict, dir = REVIEWS_DIR }) {
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, `${key}.json`), JSON.stringify(file, null, 2) + '\n', 'utf8');
   console.log(JSON.stringify({ key, channel, attempt: file[channel].attempts.length, ...verdict }, null, 2));
   if (!verdict.pass) process.exitCode = 1;
+}
+
+function priceFacts({ date, models, context }) {
+  const index = indexOf(context.snapshots[date]);
+  const bases = new Set(models.map((id) => id.split(':')[0]));
+  return {
+    date,
+    prices: Object.fromEntries(models.map((id) => [id, index[id]])),
+    otherListingsWithSimilarNames: Object.fromEntries(
+      Object.entries(index).filter(([id]) => !models.includes(id) && [...bases].some((base) => id.startsWith(base.replace(/-\d{4}$/, ''))))
+    )
+  };
+}
+
+async function reviewImage({ command, key, channel, answerPath, context }) {
+  const payload = context.socials.find((social) => social.key === key)?.payload;
+  const post = context.posts.find((entry) => entry.slug === (channel === 'cover' ? key : payload?.postSlug));
+  const content = channel === 'cover' ? post && { text: post.fields.title } : payload?.[channel];
+  if (!content || !IMAGE_LIMITS[channel]) {
+    throw new Error(`usage: social-gate.mjs ${command} <key> <${Object.keys(IMAGE_LIMITS).join('|')}>${command === 'image-record' ? ' <answer.json>' : ''}`);
+  }
+  const { text, topicTag } = content;
+  const date = channel === 'cover' ? post.fields.date : payload.date;
+  const { errors, asset } = checkImage({ key, date, channel, text, ...context });
+  if (errors.length > 0) {
+    throw new Error(`fix these before the review:\n- ${errors.join('\n- ')}`);
+  }
+  const { alt, sha256 } = asset;
+  const { spec } = context.images[key];
+  if (command === 'image-packet') {
+    const { variant } = IMAGE_LIMITS[channel];
+    const previewPath = path.join(await fs.mkdtemp(path.join(os.tmpdir(), 'image-review-')), `${key}.${variant}.phone.png`);
+    await fs.writeFile(previewPath, encodePng(shrink(drawnImage({ key, date, variant, ...context }), 390)));
+    const previousDate = Object.keys(context.snapshots).filter((other) => other < date).sort().at(-1);
+    const facts = {
+      ...priceFacts({ date, models: modelIds(spec), context }),
+      collectedAt: context.snapshots[date].collectedAt,
+      ...(spec.compare ? { previous: priceFacts({ date: previousDate, models: modelIds(spec), context }).prices } : {})
+    };
+    const imagePath = path.join(IMAGES_DIR, imageFileName(key, variant));
+    console.log(buildImagePacket({ channel, text, topicTag, alt, facts, article: post?.body, imagePath, previewPath }));
+    return;
+  }
+  if (!spec.author) throw new Error(`content/images/${key}.json needs an "author" (who made the image)`);
+  const answer = JSON.parse(await fs.readFile(answerPath, 'utf8'));
+  const result = addImageAttempt({ imageReviews: context.imageReviews, key, channel, text, topicTag, alt, sha256, author: spec.author, answer });
+  await saveAttempt({ key, channel, ...result, dir: IMAGE_REVIEWS_DIR });
 }
 
 // A Bluesky correction reply. It quotes the wrong price, so only the text rules and the review apply.
@@ -215,6 +321,10 @@ async function main() {
   const { loadContent } = await import('./publish-channels.mjs');
   const context = await loadGateContext(await loadContent());
 
+  if (command === 'image-packet' || command === 'image-record') {
+    await reviewImage({ command, key, channel, answerPath, context });
+    return;
+  }
   if (command === 'packet' || command === 'record') {
     if (key?.startsWith('correction-')) {
       await reviewCorrection({ command, slug: key.slice('correction-'.length), answerPath: answerPath ?? channel, context });
@@ -231,15 +341,9 @@ async function main() {
     const { text, topicTag, models = [] } = payload[channel];
     if (command === 'packet') {
       const snapshot = context.snapshots[payload.date];
-      const index = indexOf(snapshot);
-      const bases = new Set(models.map((id) => id.split(':')[0]));
       const post = context.posts.find((entry) => entry.slug === payload.postSlug);
       const facts = {
-        date: payload.date,
-        prices: Object.fromEntries(models.map((id) => [id, index[id]])),
-        otherListingsWithSimilarNames: Object.fromEntries(
-          Object.entries(index).filter(([id]) => !models.includes(id) && [...bases].some((base) => id.startsWith(base.replace(/-\d{4}$/, ''))))
-        ),
+        ...priceFacts({ date: payload.date, models, context }),
         ...(post ? { priceChangesSincePreviousSnapshot: snapshot.diffs?.priceChanges } : {}),
         modelCounts: { total: snapshot.openRouter.totalModels, paid: snapshot.openRouter.paidCount, free: snapshot.openRouter.freeCount }
       };

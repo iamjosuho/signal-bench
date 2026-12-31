@@ -55,9 +55,16 @@ Accuracy is not on this list because of reach. It is a hard rule because the acc
 - Several hashtags typed into the text are not the same feature. They showed no measurable effect ([Promptslove][ps]).
 
 ### Images and video
-- Threads video had a median engagement rate of 5.55%, images 4.55%, text 2.79%. Data study ✓, [Buffer][fmt].
-- **Conflict**: Metricool reports that text gets the most interactions per view, while media gets about twice the impressions ([Metricool, 2026][met], ○).
-- Our publisher posts text only. This is the largest untested opportunity in the data, not a gate rule.
+**Images are associated with higher engagement rates on Threads. Nobody has shown that an image causes more reach.** Every post here carries one because the owner decided to try it, not because the data proves it works. Read on 2026-12-31, all ○ unless marked:
+
+- **Engagement rate**: Threads video had a median of 5.55%, images 4.55%, text 2.79%. Data study ✓, [Buffer][fmt]. It covers 2025 and gives no sample size for Threads.
+- **Views, conflicting**: Metricool reports about twice the impressions for media, while text gets more interactions per view ([Metricool][met]). BlackTwist's monthly reports for 2026 show a higher engagement rate for media in all seven months, but more views in only two. In September, media had 512 views and 3.59% (2,110 posts), text 5,181 views and 2.91% (33,463 posts) ([BlackTwist][bt]).
+- **Same writer compared**: posts with any media got 1.98x the likes (interval 1.38 to 4.61). For a single image it was 1.32x with an interval of 0.71 to 1.79, which includes no effect ([Promptslove][ps]).
+- **Official**: we found no statement by Meta, Adam Mosseri or Connor Hayes that images get more reach.
+- **Not found**: any Threads data on charts or price cards, or on an image combined with a link.
+- **Bluesky**: Buffer's median was 4 interactions for images and 3 for text and links ([Buffer][fmt]).
+
+An image post also loses the link preview card on both platforms: Threads allows `link_attachment` only on text posts, and a Bluesky post holds either images or a link card. The address stays in the text. On Bluesky it stays clickable. For Threads image posts the docs do not say, so look at the first one.
 
 ### Timing and frequency
 - **Conflicting**: Buffer puts the best time on weekday mornings and Thursday at 9 a.m., with Saturday among the worst ([2026-02-04][time] ✓, 2.5M posts). Two smaller studies put Saturday first (○).
@@ -95,6 +102,7 @@ A **failure** blocks the post. Reasons are facts, platform limits, legal disclos
 - A price, percentage, ratio or model count that does not match the day's snapshot, or an old price given as current.
 - A model name that is not the exact listing. "DeepSeek V4.1 Flash" and "DeepSeek V4.1 Flash 1214" are different listings with different prices.
 - A model with time-of-day prices without its UTC hours and days, or with wrong ones.
+- No image, or an image that fails the checks under **The image** below.
 - An affiliate link without its disclosure, engagement bait, clickbait, too long, too many links, or not in English.
 - A near-duplicate: half or more of all three-word sequences shared with a post from the last 30 days, with numbers ignored. The threshold is our choice. Our first three daily posts scored 0.05 or less against each other.
 
@@ -111,8 +119,25 @@ Why 9: a post can be only partly good on at most three of the six, and cannot mi
 
 A post gets at most two rewrites, and the same text cannot be scored twice.
 
+### The image
+Code draws every image from the day's snapshot: no AI image, no stock photo, no logo of another company. The spec in `content/images/` names the card, the models and at most a headline and a note. Prices and hours cannot be typed in: a note may not contain a figure, and figures in a headline are checked against the snapshot.
+
+**Layer A** refuses the post when:
+- the PNG is missing, or is not byte for byte what the generator draws from the snapshot. That covers every price, model name and hour on it;
+- it breaks a limit: Threads 8 MB, at least 320 px wide, at most 10:1 ([docs][api]); Bluesky 2 MB ([schema][bskyimg]);
+- the alt text is missing, differs from the generated one, leaves out a figure from the image, or is longer than 1,000 characters on Threads ([docs][alt]) or 2,000 on Bluesky (the app's own limit);
+- text leaves the card, overlaps, has less contrast than 4.5:1, or would be under about 9 px on a 390 px wide phone. The contrast value is the WCAG AA minimum. The text size is our choice.
+
+**Layer B**: a new agent looks at the picture itself, in full size and phone size, next to the post text. `accuracy` and `honesty` must be 2: bars start at zero, nothing is exaggerated, and a list price is called a list price. `message`, `phone`, `design`, `fit` and `alt` are scored, and the pass mark is **8 of 10, with no 0**. That number is our choice. An image review belongs to one image, one alt text and one post text, and has its own limit of three attempts. It is stored apart from the text review, so adding an image does not make a text review invalid.
+
+**DEV.to cover**: a new article needs one too, with its own review. DEV.to has no field for a cover's alt text, and it may crop the image, so the text stays in the middle band. DEV.to calls 1000 x 420 the best size ([editor guide][devto]); ours is 1200 x 630 because the same file is the link preview of the site.
+
+**At publishing**, Threads and DEV.to fetch the image from our site. The publisher first downloads it from there and compares the bytes. If it is unreachable or different, nothing is posted on that channel. There is no fallback to a post without an image.
+
+A correction reply has no image. It is a short reply to an existing post.
+
 ### Live price check
-Right before each post, the publisher runs the price rules again on live OpenRouter prices. If they moved or cannot be read, it does not post.
+Right before each post, the publisher runs the price rules again on live OpenRouter prices, for the text and for the image. If they moved or cannot be read, it does not post.
 
 ### What the gate cannot do
 Anyone who can write to this repository could write a false review by hand. The gate catches missing, outdated, self-written and incomplete reviews, not a deliberate forgery. Every review is in git, so a forgery is visible.
@@ -143,4 +168,8 @@ At one post a day, 50 posts take about two months.
 [tags]: https://about.fb.com/news/2025/03/new-threads-features/
 [upw]: https://pmc.ncbi.nlm.nih.gov/articles/PMC11704130/
 [api]: https://developers.facebook.com/documentation/threads/posts
+[bt]: https://blacktwist.app/report/september-2026
+[alt]: https://developers.facebook.com/documentation/threads/posts/accessibility
+[bskyimg]: https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/embed/images.json
+[devto]: https://dev.to/p/editor_guide
 [bsky]: https://github.com/bluesky-social/atproto/blob/main/packages/api/lexicons/app/bsky/feed/post.json

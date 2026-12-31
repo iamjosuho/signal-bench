@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { publishPending } from './publish-channels.mjs';
-import { gatePending, notPending, runGate, runRules } from './social-gate.mjs';
+import { gatePending, notPending, runCoverGate, runGate, runRules } from './social-gate.mjs';
 import { updatePerformance } from './social-performance.mjs';
-import { addAttempt, checkReview, CRITERIA, evaluateScores, fingerprint } from './social-review.mjs';
+import { addAttempt, addImageAttempt, checkReview, CRITERIA, evaluateScores, fingerprint } from './social-review.mjs';
+import { buildImage, imageReview, imageScores, pngResponse } from './test-image.mjs';
 import { checkModelCounts, checkPrices, checkText, similarity } from './social-rules.mjs';
 
 const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
@@ -101,15 +102,24 @@ const reviewOf = (text, overrides, topicTag) => ({
     threads: { author: 'writer', attempts: [{ hash: fingerprint({ channel: 'threads', text, topicTag }), text, reviewer: 'reviewer', scores: scoresOf(overrides) }] }
   }
 });
-const snapshot = (priceIndex) => ({ openRouter: { ok: true, totalModels: 4, paidCount: 4, freeCount: 0, priceIndex } });
+const snapshot = (priceIndex, date) => ({ collectedAt: `${date}T03:42:00.000Z`, openRouter: { ok: true, totalModels: 4, paidCount: 4, freeCount: 0, priceIndex } });
 
-function setup({ text = TEXT, reviews = reviewOf(TEXT), payload = {}, live = PRICES, today = '2027-01-05' } = {}) {
+const SNAPSHOTS = { '2027-01-04': snapshot(PREVIOUS, '2027-01-04'), '2027-01-05': snapshot(PRICES, '2027-01-05') };
+const IMAGE = buildImage({
+  spec: { card: 'price-bars', models: [{ id: 'other/nova-3', label: 'Nova 3' }], compare: true, headline: 'Nova 3 costs half of what it did' },
+  snapshot: SNAPSHOTS['2027-01-05'],
+  previousSnapshot: SNAPSHOTS['2027-01-04']
+});
+
+function setup({ text = TEXT, reviews = reviewOf(TEXT), payload = {}, live = PRICES, today = '2027-01-05', images = { [KEY]: IMAGE }, imageReviews } = {}) {
   const social = { key: KEY, payload: { date: '2027-01-05', standalone: true, author: 'writer', threads: { text, models: ['other/nova-3'] }, ...payload } };
   const context = {
     posts: [],
     socials: [social],
-    snapshots: { '2027-01-04': snapshot(PREVIOUS), '2027-01-05': snapshot(PRICES) },
+    snapshots: SNAPSHOTS,
     reviews,
+    images,
+    imageReviews: imageReviews ?? { [KEY]: { threads: imageReview({ image: IMAGE, channel: 'threads', text: social.payload.threads.text, topicTag: social.payload.threads.topicTag }) } },
     published: {},
     tools: {},
     siteBaseUrl: 'https://site.dev',
@@ -125,6 +135,7 @@ async function publish(t, options) {
   const sent = [];
   t.mock.method(globalThis, 'fetch', async (input, request = {}) => {
     const { pathname } = new URL(input);
+    if (pathname.startsWith('/images/')) return pngResponse(IMAGE.files.social);
     if (request.method !== 'POST') return Response.json(pathname.endsWith('/threads') ? { data: options?.onChannel || [] } : { status: 'FINISHED' });
     if (pathname.endsWith('/threads')) sent.push(Object.fromEntries(request.body));
     return Response.json({ id: 'm1' });
@@ -146,7 +157,10 @@ async function publish(t, options) {
 test('a standalone post with a passing review is published once', async (t) => {
   const { sent, failures, published } = await publish(t);
   assert.deepEqual(failures, []);
-  assert.deepEqual(sent, [{ media_type: 'TEXT', text: TEXT }]);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].media_type, 'IMAGE');
+  assert.equal(sent[0].text, TEXT);
+  assert.equal(sent[0].alt_text, IMAGE.spec.alt);
   assert.equal(published.social[KEY].threads.textHash, fingerprint({ channel: 'threads', text: TEXT }));
   const again = await publish(t, { onChannel: [{ id: 'old', text: TEXT }] });
   assert.deepEqual(again.sent, []);
@@ -257,4 +271,57 @@ test('review scores are stored next to insights at a fixed age', () => {
   assert.equal(second.posts.m1.checkpoints.day7.shares, null);
   assert.equal(second.threadsPostsMeasured, 1);
   assert.equal(second.enoughForConclusions, false);
+});
+
+test('no image, a changed image or changed alt text is refused', async (t) => {
+  const changed = Buffer.from(IMAGE.files.social);
+  changed[changed.length - 20] ^= 1;
+  const review = (channel, overrides) => ({ [KEY]: { [channel]: imageReview({ image: IMAGE, channel, text: TEXT, overrides }) } });
+  const cases = [
+    [{ images: {} }, /has no image/],
+    [{ images: { [KEY]: { ...IMAGE, files: { cover: IMAGE.files.cover } } } }, /has no image/],
+    [{ images: { [KEY]: { ...IMAGE, files: { social: changed } } } }, /not what the generator draws/],
+    [{ images: { [KEY]: { ...IMAGE, files: { social: IMAGE.files.cover } } } }, /not what the generator draws/],
+    [{ images: { [KEY]: { ...IMAGE, files: { social: Buffer.from('GIF89a') } } } }, /not a PNG/],
+    [{ images: { [KEY]: { ...IMAGE, spec: { ...IMAGE.spec, alt: undefined } } } }, /no alt text/],
+    [{ images: { [KEY]: { ...IMAGE, spec: { ...IMAGE.spec, alt: IMAGE.spec.alt.replace('$0.06', '$0.05') } } } }, /alt text is not what/],
+    [{ imageReviews: {} }, /image has no review/],
+    [{ imageReviews: review('bluesky') }, /image has no review/],
+    [{ imageReviews: { [KEY]: { threads: imageReview({ image: IMAGE, channel: 'threads', text: `${TEXT} Before the edit.` }) } } }, /image has no review of this exact/],
+    [{ imageReviews: review('threads', { honesty: 1 }) }, /honesty is must-pass/],
+    [{ imageReviews: review('threads', { phone: 0 }) }, /phone scored 0/],
+    [{ imageReviews: review('threads', { phone: 1, fit: 1, alt: 1 }) }, /total 7 is below 8/]
+  ];
+  for (const [options, reason] of cases) {
+    const { sent, failures } = await publish(t, options);
+    assert.deepEqual(sent, []);
+    assert.match(failures[0].error, reason);
+  }
+});
+
+test('adding an image does not touch the text review, and image reviews have their own cap', () => {
+  assert.deepEqual(checkReview({ reviews: reviewOf(TEXT), key: KEY, channel: 'threads', text: TEXT }), []);
+  let imageReviews = {};
+  const add = (sha256) =>
+    addImageAttempt({ imageReviews, key: KEY, channel: 'threads', text: TEXT, alt: 'alt', sha256, author: 'artist', answer: { reviewer: 'r', scores: imageScores({ phone: 0 }) } });
+  for (const sha256 of ['a', 'b', 'c']) {
+    imageReviews = { [KEY]: add(sha256).file };
+    assert.throws(() => add(sha256), /already reviewed|already had/);
+  }
+  assert.throws(() => add('d'), /already had 3 reviews/);
+});
+
+test('an article needs a reviewed cover until it is on DEV.to', async () => {
+  const { context, fetchModels } = setup({ images: { p1: IMAGE } });
+  const article = { slug: 'p1', fields: { date: '2027-01-05', title: 'Nova 3 is cheaper' }, body: '' };
+  context.posts = [article];
+  const cover = async () => (await gatePending(context)).find((result) => result.channel === 'cover');
+  assert.match((await cover()).errors[0], /image has no review/);
+  context.imageReviews.p1 = { cover: imageReview({ image: IMAGE, channel: 'cover', text: 'Nova 3 is cheaper' }) };
+  assert.deepEqual((await cover()).errors, []);
+  assert.equal((await runCoverGate({ ...article, context, live: true, fetchModels })).image.width, 1200);
+  const moved = async () => ({ ok: true, priceIndex: { ...PRICES, 'other/nova-3': { p: 0.07, c: 0.36 } } });
+  assert.match((await runCoverGate({ ...article, context, live: true, fetchModels: moved })).errors[0], /no longer matches live/);
+  context.published = { posts: { p1: { devto: { status: 'published' } } } };
+  assert.equal(await cover(), undefined);
 });
