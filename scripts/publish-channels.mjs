@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { loadGateContext, notPending, runGate, taipeiDate } from './social-gate.mjs';
+import { loadGateContext, notPending, runCoverGate, runGate, taipeiDate } from './social-gate.mjs';
+import { assertPublicImage } from './social-image.mjs';
 import { fingerprint } from './social-review.mjs';
 import { findNearDuplicate, NEAR_DUPLICATE, normalizeText } from './social-rules.mjs';
 import { redactToken, threadsRequest } from './threads-api.mjs';
@@ -32,12 +33,12 @@ export function buildBlueskyFacets(text) {
   return facets;
 }
 
-async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, apiKey, dryRun }) {
+async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, image, apiKey, dryRun, sleep }) {
   if (!apiKey) {
     return { status: 'skipped', reason: 'missing_devto_api_key' };
   }
   if (dryRun) {
-    return { status: 'dry_run', channel: 'devto', title, canonicalUrl };
+    return { status: 'dry_run', channel: 'devto', title, canonicalUrl, image: image.url };
   }
   const tagList = String(tags || 'ai,developers,cloud,abotwrotethis')
     .split(',')
@@ -59,6 +60,7 @@ async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, apiKey,
     return { status: 'published', id: existing.id, url: existing.url, publishedAt: existing.published_at, recovered: true };
   }
 
+  await assertPublicImage(image, { sleep });
   const response = await fetch('https://dev.to/api/articles', {
     method: 'POST',
     headers: {
@@ -71,6 +73,7 @@ async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, apiKey,
         published: true,
         body_markdown: bodyMarkdown,
         canonical_url: canonicalUrl,
+        main_image: image.url,
         tags: tagList
       }
     })
@@ -80,7 +83,14 @@ async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, apiKey,
     throw new Error(`DEV.to publish failed (${response.status}): ${errText.slice(0, 300)}`);
   }
   const data = await response.json();
-  return { status: 'published', id: data.id, url: data.url, publishedAt: new Date().toISOString() };
+  // The article is live at this point, so a missing cover is noted in the receipt instead of failing.
+  return {
+    status: 'published',
+    id: data.id,
+    url: data.url,
+    publishedAt: new Date().toISOString(),
+    ...(data.cover_image ? {} : { warning: 'DEV.to did not return a cover image' })
+  };
 }
 
 // An earlier copy of this post on the channel, found by its article link or, for a standalone post,
@@ -99,12 +109,12 @@ function findEarlierCopy({ text, postUrl, recentPosts, channel }) {
   return null;
 }
 
-async function publishToBluesky({ text, postUrl, handle, appPassword, dryRun }) {
+async function publishToBluesky({ text, postUrl, image, handle, appPassword, dryRun }) {
   if (!handle || !appPassword) {
     return { status: 'skipped', reason: 'missing_bluesky_credentials' };
   }
   if (dryRun) {
-    return { status: 'dry_run', channel: 'bluesky', length: text.length };
+    return { status: 'dry_run', channel: 'bluesky', length: text.length, image: image.sha256 };
   }
 
   const sessionRes = await fetch('https://bsky.social/xrpc/com.atproto.server.createSession', {
@@ -132,10 +142,28 @@ async function publishToBluesky({ text, postUrl, handle, appPassword, dryRun }) 
     return { status: 'published', uri: existing.uri, cid: existing.cid, publishedAt: existing.createdAt, recovered: true };
   }
 
+  const uploadRes = await fetch('https://bsky.social/xrpc/com.atproto.repo.uploadBlob', {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/png', Authorization: `Bearer ${session.accessJwt}` },
+    body: image.bytes
+  });
+  if (!uploadRes.ok) {
+    throw new Error(`Bluesky image upload failed (${uploadRes.status}); not publishing`);
+  }
+  const { blob } = await uploadRes.json();
+  if (!blob?.ref || blob.size !== image.bytes.length || blob.mimeType !== 'image/png') {
+    throw new Error('Bluesky did not store the image as sent; not publishing');
+  }
+
+  // The article link stays a clickable facet in the text: a post holds an image or a link card, not both.
   const record = {
     $type: 'app.bsky.feed.post',
     text,
     facets: buildBlueskyFacets(text),
+    embed: {
+      $type: 'app.bsky.embed.images',
+      images: [{ alt: image.alt, image: blob, aspectRatio: { width: image.width, height: image.height } }]
+    },
     createdAt: new Date().toISOString()
   };
 
@@ -179,12 +207,12 @@ async function waitForThreadsContainer({ containerId, accessToken, sleep }) {
   }
 }
 
-async function publishToThreads({ text, topicTag, postUrl, userId, accessToken, dryRun, sleep }) {
+async function publishToThreads({ text, topicTag, postUrl, image, userId, accessToken, dryRun, sleep }) {
   if (!userId || !accessToken) {
     return { status: 'skipped', reason: 'missing_threads_credentials' };
   }
   if (dryRun) {
-    return { status: 'dry_run', channel: 'threads', length: text.length };
+    return { status: 'dry_run', channel: 'threads', length: text.length, image: image.url };
   }
 
   const user = encodeURIComponent(userId);
@@ -198,10 +226,11 @@ async function publishToThreads({ text, topicTag, postUrl, userId, accessToken, 
     return { status: 'published', id: existing.id, publishedAt: existing.timestamp, recovered: true };
   }
 
+  await assertPublicImage(image, { sleep });
   const container = await threadsRequest(`${user}/threads`, {
     accessToken,
     method: 'POST',
-    params: { media_type: 'TEXT', text, ...(topicTag === undefined ? {} : { topic_tag: topicTag }) },
+    params: { media_type: 'IMAGE', image_url: image.url, alt_text: image.alt, text, ...(topicTag === undefined ? {} : { topic_tag: topicTag }) },
     action: 'create'
   });
   if (!container.id) {
@@ -231,7 +260,8 @@ export async function publishPending({
   sleep = delay,
   today = taipeiDate(),
   // Fails closed: a caller that forgets the gate cannot post.
-  gate = async () => ({ errors: ['no gate was run'] })
+  gate = async () => ({ errors: ['no gate was run'] }),
+  coverGate = async () => ({ errors: ['no gate was run'] })
 }) {
   published.posts = published.posts || {};
   published.social = published.social || {};
@@ -240,6 +270,17 @@ export async function publishPending({
   const urlFor = (slug) => `${siteBaseUrl.replace(/\/$/, '')}/posts/${slug}/`;
   // A corrected article is a fix to something already announced, never a new announcement.
   const correctedSlugs = new Set(posts.filter((post) => post.fields.corrected).map((post) => post.slug));
+
+  // There is no text-only fallback: no image, no post.
+  function passed({ errors, image }) {
+    if (errors.length > 0) {
+      throw new Error(`refused by the gate: ${errors.join('; ')}`);
+    }
+    if (!image?.bytes || !image.alt || !image.url || !image.sha256) {
+      throw new Error('refused: the gate returned no image');
+    }
+    return image;
+  }
 
   async function run(receipts, channel, label, publish) {
     if (receipts[channel]?.status === 'published') {
@@ -262,29 +303,33 @@ export async function publishPending({
       continue;
     }
     published.posts[slug] = published.posts[slug] || {};
-    await run(published.posts[slug], 'devto', { type: 'post', slug }, () =>
+    await run(published.posts[slug], 'devto', { type: 'post', slug }, async () =>
       publishToDevto({
+        image: passed(await coverGate({ slug, fields })),
         title: fields.title,
         bodyMarkdown: body,
         canonicalUrl: urlFor(slug),
         tags: fields.tags,
         apiKey: env.DEVTO_API_KEY || '',
-        dryRun
+        dryRun,
+        sleep
       })
     );
   }
 
   const publishers = {
-    bluesky: (entry, postUrl) =>
+    bluesky: (entry, postUrl, image) =>
       publishToBluesky({
+        image,
         text: entry.text,
         postUrl,
         handle: env.BLUESKY_HANDLE || '',
         appPassword: env.BLUESKY_APP_PASSWORD || '',
         dryRun
       }),
-    threads: (entry, postUrl) =>
+    threads: (entry, postUrl, image) =>
       publishToThreads({
+        image,
         text: entry.text,
         topicTag: entry.topicTag,
         postUrl,
@@ -303,13 +348,14 @@ export async function publishPending({
       }
       published.social[key] = published.social[key] || {};
       await run(published.social[key], channel, { type: 'social', key }, async () => {
-        const { errors } = await gate({ key, payload, channel });
-        if (errors.length > 0) {
-          throw new Error(`refused by the gate: ${errors.join('; ')}`);
-        }
+        const image = passed(await gate({ key, payload, channel }));
         const entry = payload[channel];
-        const result = await publish(entry, payload.standalone === true ? undefined : urlFor(payload.postSlug));
-        return result.status === 'published' ? { ...result, textHash: fingerprint({ channel, ...entry }) } : result;
+        const result = await publish(entry, payload.standalone === true ? undefined : urlFor(payload.postSlug), image);
+        if (result.status !== 'published') {
+          return result;
+        }
+        // A recovered post may be older than this image.
+        return { ...result, textHash: fingerprint({ channel, ...entry }), ...(result.recovered ? {} : { imageSha256: image.sha256 }) };
       });
     }
   }
@@ -347,6 +393,7 @@ async function main() {
     threadsStartDate: context.threadsStartDate,
     today: context.today,
     gate: ({ key, payload, channel }) => runGate({ key, payload, channel, context, live: true }),
+    coverGate: ({ slug, fields }) => runCoverGate({ slug, fields, context, live: true }),
     published,
     env: process.env,
     dryRun,

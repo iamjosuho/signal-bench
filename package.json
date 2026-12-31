@@ -13,6 +13,7 @@
     "deploy:worker": "npx --yes wrangler deploy --config worker/wrangler.toml",
     "publish": "node scripts/publish-channels.mjs",
     "social": "node scripts/social-gate.mjs",
+    "image": "node scripts/social-image.mjs",
     "corrections": "node scripts/publish-corrections.mjs",
     "test": "node --test scripts/*.test.mjs"
   }

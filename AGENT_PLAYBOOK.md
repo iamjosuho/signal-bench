@@ -67,7 +67,8 @@ Every decision you make MUST be written to files in this repository before pushi
    - If only the social post cannot pass, remove that channel from its JSON file (or delete the file) and publish the article without it.
    - Run `npm run deploy:pages` so the canonical Cloudflare Pages site (`https://signal-bench.pages.dev`) is live BEFORE GitHub Actions syndicates links to DEV.to, Bluesky and Threads. If `state/affiliates.json` or `worker/` changed, also run `npm run deploy:worker`.
    - Run `npm run ledger:update`.
-   - Commit all new/updated files (`decisions/`, `content/`, `state/reviews/`, `state/ledger.json`, `worker/src/affiliates.generated.json`) with commit message `feat(cycle): YYYY-MM-DD <arm> <slug>` and push to `origin main` (if remote is configured).
+   - Run `npm run image -- public <social file name without .json>`. It downloads the images from the live site and compares them. Threads and DEV.to posts are refused until it passes.
+   - Commit all new/updated files (`decisions/`, `content/`, `state/reviews/`, `state/image-reviews/`, `state/ledger.json`, `worker/src/affiliates.generated.json`) with commit message `feat(cycle): YYYY-MM-DD <arm> <slug>` and push to `origin main` (if remote is configured).
 
 ---
 
@@ -97,10 +98,34 @@ Every Threads and Bluesky post goes through these steps, whether it belongs to a
    - If it fails, rewrite and repeat, at most twice. After the third failure, remove that channel. Do not rename the file to start again.
    - Any later change to the text or topic needs a new review.
 4. **Live price check**: `npm run social -- --live` before pushing. The publisher repeats it right before each post. If a price moved, the post is refused and the run turns red: rewrite it (this counts as a rewrite) or remove it.
-5. **Publish** by pushing. A post not published within 2 days of its date expires and is never posted.
-6. **Measure**: the daily run stores review scores next to insights in `state/social-performance.json`. Do not change rules or draw conclusions from it before `enoughForConclusions` is `true`.
+5. **Image**: finish the **Post image** steps below. Without an image that passed, the post is refused.
+6. **Publish** by pushing. A post not published within 2 days of its date expires and is never posted.
+7. **Measure**: the daily run stores review scores next to insights in `state/social-performance.json`. Do not change rules or draw conclusions from it before `enoughForConclusions` is `true`.
 
 A correction reply on Bluesky (`blueskyReply` in `config/corrections.json`) needs a passing review too. Add an `author` to its entry, then use `packet correction-<slug>` and `record correction-<slug> <answer.json>`.
+
+---
+
+## Post image
+
+Every social post, and every new article on DEV.to, needs one image drawn by our own code. Never use an AI-generated picture, a stock photo or another company's logo. Do this after the text has passed: changing the text later makes the image review invalid.
+
+1. **Spec**: write `content/images/<social file name without .json>.json`. Choose one card:
+   ```json
+   { "card": "price-by-hour", "model": "vendor/model-id", "label": "Full Model Name 1214", "note": "Many providers list lower flat rates.", "author": "<your model and session>" }
+   ```
+   ```json
+   { "card": "price-bars", "models": [{ "id": "vendor/model-id", "label": "Full Model Name" }], "compare": true, "headline": "...", "note": "...", "author": "..." }
+   ```
+   - `price-by-hour` is for a model with time-of-day prices. `price-bars` shows 2 to 4 models, or 1 to 4 with `"compare": true`, which adds the previous snapshot.
+   - Give the card one clear message. Never type a price or an hour: the generator reads them from the snapshot and refuses figures in a note.
+   - The spec file name must match the social file. For an article without a social post, use the article slug.
+2. **Build**: `npm run image -- build <key>` writes the social image, the cover and the alt text. Look at both. Never edit a PNG or the alt text by hand: the gate draws them again and compares.
+3. **Layer A**: `npm run social`. Only "image has no review" may be left.
+4. **Layer B**, once each for `threads`, `bluesky` and `cover`: run `npm run -s social -- image-packet <key> <channel>` and give the output, and nothing else, to a **new** agent that did not make the image and that opens the picture itself. Record its unchanged answer with `npm run -s social -- image-record <key> <channel> <answer.json>`. The limit is three attempts per channel. After the third failure, remove that channel. Never post it without the image.
+5. **Before pushing**: `npm run deploy:pages`, then `npm run image -- public <key>`.
+
+A changed font, layout or generator changes the bytes of images that are still waiting, and those then need a new build and a new review. Published posts are not checked again.
 
 ---
 
@@ -132,6 +157,6 @@ An expired token cannot be refreshed, only replaced. Until then Threads posts fa
 ## Non-Negotiable Guardrails
 - Never fabricate benchmarks, prices, or earnings. Cite only verified numbers from `data/snapshots/` or `data/telemetry/`.
 - Never exceed `maxPostsPerDay` or `maxSocialsPerDay` in `config/site.json`.
-- Never alter `scripts/validate-cycle.mjs`, `scripts/social-rules.mjs`, `scripts/social-review.mjs` or `scripts/social-gate.mjs` to weaken compliance, rate caps or the pass mark.
-- Never publish a social post without a passing review by a separate agent.
+- Never alter `scripts/validate-cycle.mjs`, `scripts/social-rules.mjs`, `scripts/social-review.mjs`, `scripts/social-gate.mjs`, `scripts/social-image.mjs` or `scripts/image-card.mjs` to weaken compliance, rate caps or the pass mark.
+- Never publish a social post without an image, or without passing reviews of text and image by separate agents.
 - Never publish on topics tied to personal/private data or employer-confidential domains.

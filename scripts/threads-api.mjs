@@ -72,7 +72,8 @@ export async function fetchThreadsMetrics({ userId, accessToken }) {
           id: post.id,
           permalink: post.permalink || '',
           text: post.text || '',
-          createdAt: post.timestamp || ''
+          createdAt: post.timestamp || '',
+          hasImage: ['IMAGE', 'CAROUSEL_ALBUM'].includes(post.media_type)
         };
         try {
           const insights = await threadsRequest(`${encodeURIComponent(post.id)}/insights`, {

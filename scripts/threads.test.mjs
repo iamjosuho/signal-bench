@@ -5,6 +5,7 @@ import path from 'node:path';
 import { loadContent, publishPending } from './publish-channels.mjs';
 import { checkConnection, checkTokenExpiry, fetchThreadsMetrics, isThreadsEligible, redactToken } from './threads-api.mjs';
 import { checkText } from './social-rules.mjs';
+import { assetOf, pngResponse } from './test-image.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const TOKEN = 'THAAsecret-token_123';
@@ -16,18 +17,26 @@ const EXISTING = [
   '2026-12-30-api-price-swings-vs-gpu-cloud'
 ];
 
-function fakeThreads(t, { statuses = ['FINISHED'], existing = [], createError } = {}) {
+const IMAGE = assetOf(Buffer.from('image bytes'));
+
+function fakeThreads(t, { statuses = ['FINISHED'], existing = [], createError, publicImage = IMAGE.bytes } = {}) {
   const calls = [];
+  calls.sent = [];
   const queue = [...statuses];
   t.mock.method(globalThis, 'fetch', async (input, options = {}) => {
     const url = new URL(input);
     const method = options.method || 'GET';
+    if (url.href === IMAGE.url) {
+      calls.push('GET image');
+      return publicImage ? pngResponse(publicImage) : new Response('', { status: 404 });
+    }
     assert.equal(url.origin, 'https://graph.threads.com');
     assert.ok(!url.href.includes(TOKEN), 'token must not be in the URL');
     assert.equal(options.headers.Authorization, `Bearer ${TOKEN}`);
     calls.push(`${method} ${url.pathname}`);
     if (method === 'GET' && url.pathname === '/v1.0/42/threads') return Response.json({ data: existing });
     if (method === 'POST' && url.pathname === '/v1.0/42/threads') {
+      calls.sent.push(Object.fromEntries(options.body));
       return createError ? Response.json({ error: createError }, { status: 400 }) : Response.json({ id: 'c1' });
     }
     if (url.pathname === '/v1.0/c1') return Response.json({ status: queue.shift() });
@@ -50,7 +59,8 @@ async function publishOne({ date = '2026-12-31', fields = {}, published = {}, ..
     save: async () => {},
     sleep: async (ms) => waits.push(ms),
     today: '2026-12-31',
-    gate: async () => ({ errors: [] }),
+    gate: async () => ({ errors: [], image: IMAGE }),
+    coverGate: async () => ({ errors: [], image: IMAGE }),
     ...rest
   });
   return { ...result, waits, published };
@@ -83,12 +93,13 @@ test('the three articles from before Threads never reach it, even with credentia
       sleep: async () => {},
       // Not even with an open gate on the day after they were written.
       today: '2026-12-31',
-      gate: async () => ({ errors: [] })
+      gate: async () => ({ errors: [], image: IMAGE }),
+      coverGate: async () => ({ errors: [], image: IMAGE })
     });
     assert.deepEqual(threadsActions(actions), []);
     assert.deepEqual(failures, []);
   }
-  assert.deepEqual(calls, []);
+  assert.deepEqual([...calls], []);
 });
 
 test('the date gate starts on the start date and fails closed', () => {
@@ -104,7 +115,7 @@ test('a missing start date, a corrected article or a receipt keeps an article of
   await publishOne({ threadsStartDate: undefined });
   await publishOne({ fields: { corrected: '2027-01-01' } });
   await publishOne({ published: { social: { p1: { threads: { status: 'published', id: 'm0' } } } } });
-  assert.deepEqual(calls, []);
+  assert.deepEqual([...calls], []);
 });
 
 test('a new article is published only after its container is ready', async (t) => {
@@ -112,8 +123,10 @@ test('a new article is published only after its container is ready', async (t) =
   const { published, waits, failures } = await publishOne();
   assert.deepEqual(failures, []);
   assert.deepEqual(waits, [30_000, 60_000]);
-  assert.deepEqual(calls, [
+  assert.deepEqual(calls.sent, [{ media_type: 'IMAGE', image_url: IMAGE.url, alt_text: IMAGE.alt, text: `Hi ${POST_URL}` }]);
+  assert.deepEqual([...calls], [
     'GET /v1.0/42/threads',
+    'GET image',
     'POST /v1.0/42/threads',
     'GET /v1.0/c1',
     'GET /v1.0/c1',
@@ -133,10 +146,21 @@ test('a container that fails or never gets ready is not published', async (t) =>
   }
 });
 
+test('Threads gets nothing when the image is not public with the reviewed bytes', async (t) => {
+  for (const publicImage of [null, Buffer.from('older image')]) {
+    const calls = fakeThreads(t, { publicImage });
+    const { failures, waits } = await publishOne();
+    assert.match(failures[0].error, /not public/);
+    assert.deepEqual(waits, [10_000, 10_000]);
+    assert.ok(!calls.some((call) => call.startsWith('POST')));
+    t.mock.restoreAll();
+  }
+});
+
 test('a lost Threads receipt is recovered instead of posting again', async (t) => {
   const calls = fakeThreads(t, { existing: [{ id: 'old', text: `Hi ${POST_URL}`, timestamp: 'x' }] });
   const { published } = await publishOne();
-  assert.deepEqual(calls, ['GET /v1.0/42/threads']);
+  assert.deepEqual([...calls], ['GET /v1.0/42/threads']);
   assert.equal(published.social.p1.threads.id, 'old');
 });
 

@@ -86,6 +86,7 @@ async function fetchBlueskyMetrics(handle) {
       uri: item.post?.uri || '',
       text: item.post?.record?.text || '',
       createdAt: item.post?.record?.createdAt || '',
+      hasImage: item.post?.record?.embed?.$type === 'app.bsky.embed.images',
       likeCount: Number(item.post?.likeCount || 0),
       repostCount: Number(item.post?.repostCount || 0),
       replyCount: Number(item.post?.replyCount || 0)

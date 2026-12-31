@@ -12,7 +12,8 @@ const METRICS = {
   bluesky: ['likeCount', 'replyCount', 'repostCount']
 };
 
-const features = (text, topicTag) => ({
+const features = ({ text, hasImage }, topicTag) => ({
+  image: Boolean(hasImage),
   characters: text.length,
   lines: text.split('\n').filter((line) => line.trim()).length,
   firstLineCharacters: text.trim().split('\n')[0].length,
@@ -63,7 +64,7 @@ export function updatePerformance({ previous = {}, telemetry, reviews, published
               scores: Object.fromEntries(CRITERIA.map((name) => [name, attempt.scores[name].score]))
             }
           : old.review || null,
-        features: features(post.text, attempt?.topicTag),
+        features: features(post, attempt?.topicTag),
         checkpoints,
         latest: { ageDays, ...metrics }
       };
