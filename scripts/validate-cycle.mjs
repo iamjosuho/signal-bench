@@ -3,6 +3,7 @@ import path from 'node:path';
 import { gatePending, loadGateContext } from './social-gate.mjs';
 import { CHANNELS, checkText, escapeRegExp, parseWorkload } from './social-rules.mjs';
 import { isIsoDate } from './threads-api.mjs';
+import { removeGuideTable, validateEvidence } from './guide-evidence.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 
@@ -184,7 +185,8 @@ export function validatePostDocument({
   validArmIds,
   tools,
   snapshot,
-  previousSnapshot
+  previousSnapshot,
+  guideEvidence
 }) {
   const errors = [];
   const parsed = parseFrontmatter(content);
@@ -193,6 +195,17 @@ export function validatePostDocument({
   }
 
   const { fields, body } = parsed;
+  let bodyForPrices = body;
+  if (fields.type === 'guide') {
+    const problems = validateEvidence(guideEvidence, { key: fileName.replace(/\.md$/, ''), checkAge: false });
+    errors.push(...problems.map((e) => `${fileName}: ${e}`));
+    if (!problems.length) {
+      try {
+        bodyForPrices = removeGuideTable(body, guideEvidence);
+        if (/\$\s*\d/.test([fields.title, fields.summary, bodyForPrices].join(' '))) errors.push(`${fileName}: guide dollar figures must be in the generated table`);
+      } catch (error) { errors.push(`${fileName}: ${error.message}`); }
+    }
+  } else if (body.includes('<!-- guide-evidence:start -->')) errors.push(`${fileName}: guide table requires type: guide`);
   const requiredFields = ['title', 'slug', 'date', 'arm', 'summary', 'tags', 'humanized'];
   for (const field of requiredFields) {
     if (!fields[field]) {
@@ -230,7 +243,7 @@ export function validatePostDocument({
     errors.push(`${fileName}: no usable price snapshot for ${fields.date}`);
   } else {
     errors.push(
-      ...validatePriceFigures({ fields, body, snapshot, previousSnapshot }).map((e) => `${fileName}: ${e}`)
+      ...validatePriceFigures({ fields, body: bodyForPrices, snapshot, previousSnapshot }).map((e) => `${fileName}: ${e}`)
     );
   }
 
@@ -334,6 +347,7 @@ async function runCli() {
         validToolSlugs,
         validArmIds,
         tools: affiliates.tools,
+        guideEvidence: await fs.readFile(path.join(ROOT_DIR, 'data', 'guides', fileName.replace(/\.md$/, '.json')), 'utf8').then(JSON.parse, (e) => { if (e.code === 'ENOENT') return null; throw e; }),
         ...(await loadSnapshots(parsed?.fields?.date))
       })
     );

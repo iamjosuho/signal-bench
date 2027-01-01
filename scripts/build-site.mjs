@@ -66,6 +66,7 @@ function renderMarkdownToHtml(markdown) {
     }
 
     const trimmed = line.trim();
+    if (trimmed === '<!-- guide-evidence:start -->' || trimmed === '<!-- guide-evidence:end -->') continue;
     if (!trimmed) {
       closeOpenBlocks();
       continue;

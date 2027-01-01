@@ -11,6 +11,7 @@ export const isKey = (key) => /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/.test(key || '');
 
 export const contentFiles = (key) => [
   `content/posts/${key}.md`,
+  `data/guides/${key}.json`,
   `content/social/${key}.json`,
   `content/images/${key}.json`,
   `content/images/${key}.social.png`,
@@ -29,6 +30,8 @@ export async function contentDigest(key, rootDir = ROOT_DIR) {
       if (error.code === 'ENOENT') return null;
       throw error;
     });
+    // Preserve existing digests when a non-guide has no evidence file.
+    if (!bytes && file === `data/guides/${key}.json`) continue;
     found += bytes ? 1 : 0;
     hash.update(`${file}\0${bytes ? bytes.length : 'absent'}\0`);
     if (bytes) hash.update(bytes);

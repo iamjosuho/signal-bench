@@ -26,6 +26,7 @@ import {
 } from './social-review.mjs';
 import { CHANNELS, checkModelCounts, checkPrices, checkText, findNearDuplicate, NEAR_DUPLICATE, normalizeText, parseWorkload } from './social-rules.mjs';
 import { isIsoDate, isThreadsEligible } from './threads-api.mjs';
+import { hashSource, recheckEvidence, validateEvidence } from './guide-evidence.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -138,27 +139,42 @@ export async function recheckLivePrices({ payload, channel, context, fetchModels
   });
 }
 
+const guideReviewHash = (evidence) => hashSource(Buffer.from(JSON.stringify(evidence)));
+function guideReviewErrors(reviews, key, channel, evidence) {
+  if (!evidence || reviews?.[key]?.[channel]?.attempts?.at(-1)?.guideEvidenceSha256 !== guideReviewHash(evidence)) return ['review is not bound to this guide evidence'];
+  return [];
+}
+
 // Layer A and B of the image that goes out with a post. `text` is the post, or the title for a cover.
 function runImageGate({ key, date, channel, text, topicTag, context }) {
   const { errors, asset } = checkImage({ key, date, channel, text, ...context });
   if (errors.length === 0) {
     const { alt, sha256 } = asset;
     errors.push(...checkImageReview({ imageReviews: context.imageReviews, key, channel, text, topicTag, alt, sha256 }));
+    if (context.posts.find((post) => post.slug === key)?.fields.type === 'guide') errors.push(...guideReviewErrors(context.imageReviews, key, channel, context.guides?.[key]));
   }
   return { errors, asset };
 }
 
 async function recheckLiveImage({ key, date, context, fetchModels = fetchOpenRouterModels }) {
+  if (context.images[key]?.spec?.card === 'guide-comparison') return [];
   const live = await fetchModels();
   if (!live.ok) return [`live prices are not available (${live.error}); not publishing`];
   return checkImageLive({ key, date, images: context.images, snapshots: context.snapshots, liveIndex: live.priceIndex });
 }
 
 // `image` is only returned when everything passed.
-export async function runGate({ key, payload, channel, context, live = false, fetchModels }) {
+export async function runGate({ key, payload, channel, context, live = false, fetchModels, fetchSource, now = new Date() }) {
   const { errors, warnings } = runRules({ key, payload, channel, context });
+  const post = context.posts.find((entry) => entry.slug === payload.postSlug) || context.posts.find((entry) => entry.slug === key && entry.fields.type === 'guide');
+  if (post?.fields.type === 'guide') {
+    if (post.slug !== key || payload.postSlug !== key || payload.standalone === true) errors.push('guide social and article must share one key');
+    errors.push(...validateEvidence(context.guides?.[post.slug], { key: post.slug, now }));
+    if (live && !errors.length) errors.push(...await recheckEvidence(context.guides[post.slug], { key: post.slug, now, fetchSource }));
+  }
   if (errors.length === 0) {
     errors.push(...checkReview({ reviews: context.reviews, key, channel, ...payload[channel] }));
+    if (post?.fields.type === 'guide') errors.push(...guideReviewErrors(context.reviews, key, channel, context.guides?.[post.slug]));
   }
   const { text, topicTag } = payload[channel];
   const image = runImageGate({ key, date: payload.date, channel, text, topicTag, context });
@@ -171,8 +187,12 @@ export async function runGate({ key, payload, channel, context, live = false, fe
 }
 
 // The cover of an article that is not on DEV.to yet.
-export async function runCoverGate({ slug, fields, context, live = false, fetchModels }) {
+export async function runCoverGate({ slug, fields, context, live = false, fetchModels, fetchSource, now = new Date() }) {
   const { errors, asset } = runImageGate({ key: slug, date: fields.date, channel: 'cover', text: fields.title, context });
+  if (fields.type === 'guide') {
+    errors.push(...validateEvidence(context.guides?.[slug], { key: slug, now }));
+    if (live && !errors.length) errors.push(...await recheckEvidence(context.guides[slug], { key: slug, now, fetchSource }));
+  }
   if (errors.length === 0 && live) {
     errors.push(...(await recheckLiveImage({ key: slug, date: fields.date, context, fetchModels })));
   }
@@ -203,6 +223,10 @@ export async function loadGateContext({ posts, socials }) {
     loadReviews(IMAGE_REVIEWS_DIR),
     loadImages()
   ]);
+  const guides = {};
+  for (const post of posts.filter((post) => post.fields.type === 'guide')) {
+    guides[post.slug] = await readJson('data', 'guides', `${post.slug}.json`).catch((error) => { if (error.code === 'ENOENT') return null; throw error; });
+  }
   const latest = telemetry[Object.keys(telemetry).sort().at(-1)];
   // Posts made by hand are only known from telemetry.
   const seenTexts = [...(latest?.threads?.posts || []), ...(latest?.bluesky?.posts || [])].map((post) => post.text).filter(Boolean);
@@ -210,6 +234,7 @@ export async function loadGateContext({ posts, socials }) {
     posts,
     socials,
     snapshots,
+    guides,
     seenTexts,
     reviews,
     imageReviews,
@@ -285,6 +310,7 @@ async function reviewImage({ command, key, channel, answerPath, context }) {
     const facts = {
       ...priceFacts({ date, models: modelIds(spec), context }),
       collectedAt: context.snapshots[date].collectedAt,
+      ...(post?.fields.type === 'guide' ? { guideEvidence: context.guides?.[post.slug], guideEvidenceSha256: guideReviewHash(context.guides[post.slug]) } : {}),
       ...(spec.compare ? { previous: priceFacts({ date: previousDate, models: modelIds(spec), context }).prices } : {})
     };
     const imagePath = path.join(IMAGES_DIR, imageFileName(key, variant));
@@ -294,6 +320,11 @@ async function reviewImage({ command, key, channel, answerPath, context }) {
   if (!spec.author) throw new Error(`content/images/${key}.json needs an "author" (who made the image)`);
   const answer = JSON.parse(await fs.readFile(answerPath, 'utf8'));
   const result = addImageAttempt({ imageReviews: context.imageReviews, key, channel, text, topicTag, alt, sha256, author: spec.author, answer });
+  if (post?.fields.type === 'guide') {
+    const evidenceHash = guideReviewHash(context.guides[post.slug]);
+    if (answer.guideEvidenceSha256 !== evidenceHash) throw new Error('review answer must include the exact guideEvidenceSha256 from its packet');
+    result.file[channel].attempts.at(-1).guideEvidenceSha256 = evidenceHash;
+  }
   await saveAttempt({ key, channel, ...result, dir: IMAGE_REVIEWS_DIR });
 }
 
@@ -337,16 +368,18 @@ async function main() {
       throw new Error(`usage: social-gate.mjs ${command} <key> <${CHANNELS.join('|')}>${command === 'record' ? ' <answer.json>' : ''}`);
     }
     const { errors, warnings } = runRules({ key, payload, channel, context });
+    const post = context.posts.find((entry) => entry.slug === payload.postSlug);
+    if (post?.fields.type === 'guide') errors.push(...validateEvidence(context.guides?.[post.slug], { key: post.slug }));
     if (errors.length > 0) {
       throw new Error(`fix these before the review:\n- ${errors.join('\n- ')}`);
     }
     const { text, topicTag, models = [] } = payload[channel];
     if (command === 'packet') {
       const snapshot = context.snapshots[payload.date];
-      const post = context.posts.find((entry) => entry.slug === payload.postSlug);
       const facts = {
         ...priceFacts({ date: payload.date, models, context }),
         ...(post ? { priceChangesSincePreviousSnapshot: snapshot.diffs?.priceChanges } : {}),
+        ...(post?.fields.type === 'guide' ? { guideEvidence: context.guides?.[post.slug], guideEvidenceSha256: guideReviewHash(context.guides[post.slug]) } : {}),
         modelCounts: { total: snapshot.openRouter.totalModels, paid: snapshot.openRouter.paidCount, free: snapshot.openRouter.freeCount }
       };
       console.log(buildPacket({ channel, text, topicTag, facts, warnings, article: post?.body }));
@@ -355,6 +388,11 @@ async function main() {
     if (!payload.author) throw new Error('the payload needs an "author" (who wrote the text)');
     const answer = JSON.parse(await fs.readFile(answerPath, 'utf8'));
     const { file, verdict } = addAttempt({ reviews: context.reviews, key, channel, text, topicTag, author: payload.author, answer });
+    if (post?.fields.type === 'guide') {
+      const evidenceHash = guideReviewHash(context.guides[post.slug]);
+      if (answer.guideEvidenceSha256 !== evidenceHash) throw new Error('review answer must include the exact guideEvidenceSha256 from its packet');
+      file[channel].attempts.at(-1).guideEvidenceSha256 = evidenceHash;
+    }
     await saveAttempt({ key, channel, file, verdict });
     return;
   }

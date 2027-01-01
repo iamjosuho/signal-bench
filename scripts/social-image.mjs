@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { cardFacts, modelIds, renderCard, VARIANTS } from './image-card.mjs';
+import { cardFacts, modelIds, renderCard, renderGuideCard, VARIANTS } from './image-card.mjs';
 import { readPngHeader } from './png.mjs';
 import { modelsNamedIn } from './social-rules.mjs';
 
@@ -51,7 +51,7 @@ export async function loadImages(dir = IMAGES_DIR) {
 const previousOf = (snapshots, date) => snapshots[Object.keys(snapshots).filter((other) => other < date).sort().at(-1)];
 
 // Layer A for one image. Returns { errors, asset }, with an asset only when nothing is wrong.
-export function checkImage({ key, date, channel, text, images, snapshots, siteBaseUrl }) {
+export function checkImage({ key, date, channel, text, images, snapshots, siteBaseUrl, guides, posts }) {
   const limits = IMAGE_LIMITS[channel];
   const image = images?.[key];
   const bytes = image?.files?.[limits.variant];
@@ -81,7 +81,9 @@ export function checkImage({ key, date, channel, text, images, snapshots, siteBa
     return { errors };
   }
   try {
-    const card = renderCard({ spec, snapshot, previousSnapshot: previousOf(snapshots, date), variant: limits.variant });
+    const guide = posts?.find((p) => p.slug === key)?.fields.type === 'guide';
+    if (guide !== (spec.card === 'guide-comparison')) throw new Error('guide requires a guide-comparison card, reserved for guides');
+    const card = guide ? renderGuideCard({ evidence: guides?.[key], variant: limits.variant }) : renderCard({ spec, snapshot, previousSnapshot: previousOf(snapshots, date), variant: limits.variant });
     errors.push(...card.errors.map((error) => `image: ${error}`));
     if (!card.png.equals(bytes)) errors.push('image is not what the generator draws from the snapshot: build it again');
     if (card.alt !== alt) errors.push('image alt text is not what the generator writes: build it again');
@@ -101,8 +103,8 @@ export function checkImage({ key, date, channel, text, images, snapshots, siteBa
   };
 }
 
-export const drawnImage = ({ key, date, variant, images, snapshots }) =>
-  renderCard({ spec: images[key].spec, snapshot: snapshots[date], previousSnapshot: previousOf(snapshots, date), variant }).canvas;
+export const drawnImage = ({ key, date, variant, images, snapshots, guides }) =>
+  (images[key].spec.card === 'guide-comparison' ? renderGuideCard({ evidence: guides?.[key], variant }) : renderCard({ spec: images[key].spec, snapshot: snapshots[date], previousSnapshot: previousOf(snapshots, date), variant })).canvas;
 
 // The figures on the image against OpenRouter as it is now.
 export function checkImageLive({ key, date, images, snapshots, liveIndex }) {
@@ -162,7 +164,8 @@ async function main() {
   const dates = (await fs.readdir(path.join(ROOT_DIR, 'data', 'snapshots'))).map((name) => name.slice(0, 10)).filter((other) => other <= date);
   const snapshots = Object.fromEntries(await Promise.all(dates.map(async (day) => [day, await readJson('data', 'snapshots', `${day}.json`)])));
   if (!snapshots[date]) throw new Error(`no snapshot for ${date}`);
-  const cards = Object.keys(VARIANTS).map((variant) => [variant, renderCard({ spec, snapshot: snapshots[date], previousSnapshot: previousOf(snapshots, date), variant })]);
+  const evidence = spec.card === 'guide-comparison' ? await readJson('data', 'guides', `${key}.json`) : null;
+  const cards = Object.keys(VARIANTS).map((variant) => [variant, evidence ? renderGuideCard({ evidence, variant }) : renderCard({ spec, snapshot: snapshots[date], previousSnapshot: previousOf(snapshots, date), variant })]);
   const errors = cards.flatMap(([variant, card]) => card.errors.map((error) => `${variant}: ${error}`));
   for (const [variant, card] of cards) {
     const file = path.join(IMAGES_DIR, imageFileName(key, variant));

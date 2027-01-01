@@ -427,3 +427,30 @@ export function renderCard({ spec, snapshot, previousSnapshot, variant }) {
   }
   return { png: encodePng(card.canvas), canvas: card.canvas, width: card.width, height: card.height, alt, facts, errors, texts: card.texts };
 }
+
+// Guide figures and wording are drawn only from the post's structured evidence.
+export function renderGuideCard({ evidence, variant }) {
+  const card = new Card(variant);
+  drawTag(card, variant);
+  const social = variant === 'social';
+  const x = social ? 110 : 175;
+  const y = social ? 300 : 97;
+  const step = social ? 230 : 115;
+  card.text('Voice AI price comparison', { x, y, size: social ? 56 : 42, weight: 'bold' });
+  const lines = [];
+  evidence.rows.forEach((row, i) => {
+    const at = y + (social ? 130 : 70) + i * step;
+    const label = `${row.provider} ${row.product} (${row.kind})`;
+    const price = `${row.amount} ${row.unit} ${row.cadence}`;
+    const details = `${row.allowance}; ${row.conditions}`;
+    card.text(label, { x, y: at, size: social ? 38 : 31, weight: 'semibold', color: GREEN });
+    card.text(price, { x, y: at + (social ? 52 : 42), size: social ? 36 : 31 });
+    card.text(details, { x, y: at + (social ? 102 : 80), size: social ? 32 : 31 });
+    lines.push(`${label}: ${price}. Allowance and conditions: ${details}. Commercial use: ${row.commercialUse}. Source: ${row.source.url}.${row.rightsSource ? ` Use terms: ${row.rightsSource.url}.` : ''}`);
+  });
+  card.text('See guide for terms and workload', { x, y: social ? 1185 : 510, size: social ? 32 : 31 });
+  const earliest = evidence.rows.flatMap((row) => [row.source, row.rightsSource].filter(Boolean).map((source) => source.fetchedAt.slice(0, 10))).sort()[0];
+  card.text(`Sources checked ${earliest} UTC or later`, { x, y: social ? 1245 : 555, size: social ? 30 : 31 });
+  const errors = card.finish();
+  return { png: encodePng(card.canvas), canvas: card.canvas, width: card.width, height: card.height, alt: `Voice AI price comparison.\n${lines.join('\n')}\nSee guide for terms and workload. Sources checked ${earliest} UTC or later.`, errors, texts: card.texts };
+}

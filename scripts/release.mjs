@@ -59,7 +59,7 @@ async function syncedHead(run) {
 }
 
 // Writes nothing outside this checkout.
-export async function check({ key, run, gate }) {
+export async function check({ key, run, gate, digestOf = contentDigest }) {
   const { sha, clean } = await syncedHead(run);
   const changes = (await run('git', ['diff', '--name-status', '--no-renames', 'origin/main', sha])).split('\n').filter(Boolean);
   const foreign = outOfScope(changes, key);
@@ -77,14 +77,14 @@ export async function check({ key, run, gate }) {
   // What was checked is what goes out.
   await clean();
   if ((await run('git', ['rev-parse', 'HEAD'])) !== sha) throw new Error('HEAD changed during the checks; start again');
-  return { sha, digest: await contentDigest(key), plan, files };
+  return { sha, digest: await digestOf(key), plan, files };
 }
 
 export async function publish({ key, approved, dryRun, run, gate, verifyPublic, sleep = delay, digestOf = contentDigest, log = console.log }) {
   const current = await digestOf(key);
   if (approved !== current) throw new Error(`the approved digest does not match these files (now ${current}); get the change approved first`);
-  const { sha, plan, files } = await check({ key, run, gate });
-  if ((await digestOf(key)) !== approved) throw new Error('the files changed during the checks');
+  const { sha, plan, files, digest } = await check({ key, run, gate, digestOf });
+  if (digest !== approved || (await digestOf(key)) !== approved) throw new Error('the files changed during the checks');
   const waiting = plan.filter((entry) => !entry.done).map((entry) => entry.channel);
   if (waiting.length === 0) return { status: 'already published', key, commit: sha };
 

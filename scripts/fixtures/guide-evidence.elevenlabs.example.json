@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "key": "2027-01-05-voice-guide",
+  "workload": "10 minutes of narration, about 1500 words; characters not measured",
+  "rows": [
+    {
+      "id": "elevenlabs-starter",
+      "provider": "ElevenLabs",
+      "product": "Starter",
+      "kind": "subscription",
+      "amount": "6",
+      "unit": "$",
+      "cadence": "per month",
+      "allowance": "unavailable",
+      "commercialUse": "Commercial License",
+      "source": {
+        "url": "https://elevenlabs.io/pricing",
+        "fetchedAt": "2027-01-01T00:14:08.993Z",
+        "sha256": "a8e7f5a61b9dd31f64ea2450f8bdeb29832af61e0bb8b8c0804552c84ac29b37",
+        "locators": [
+          "Starter</h3></div><div class=\"tw-transition-colors \"><span class=\"tw-sr-only\">Billed monthly</span><div class=\"tw-flex tw-flex-col sm:tw-flex-row sm:tw-items-end sm:tw-justify-between tw-gap-2\"><div><div class=\"tw-flex tw-flex-wrap tw-items-end tw-gap-x-1.5 tw-gap-y-2\"><div class=\"tw-flex tw-items-end tw-gap-1\"><span class=\"tw-type-2xl\">$1</span><span class=\"tw-opacity-80 tw-type-xs\">first month</span></div></div></div></div><p class=\"tw-mt-2 tw-opacity-80 tw-type-xs\">Then $6 per month",
+          "Commercial License"
+        ]
+      },
+      "conditions": "Then $6 per month",
+      "priceQuote": "$6 per month"
+    }
+  ]
+}

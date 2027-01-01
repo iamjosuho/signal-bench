@@ -17,7 +17,7 @@ const DIGEST = 'd'.repeat(64);
 const PLAN = ['devto', 'threads', 'bluesky'].map((channel) => ({ channel, done: false, blocked: null }));
 
 // Answers every command the release runs, and records the ones that change something.
-function fakeTools({ plan = PLAN, answers = {}, live = false, receipts = ['devto', 'threads', 'bluesky'], digests = [DIGEST, DIGEST] } = {}) {
+function fakeTools({ key = LIVE, plan = PLAN, answers = {}, live = false, receipts = ['devto', 'threads', 'bluesky'], digests = [DIGEST, DIGEST, DIGEST] } = {}) {
   const writes = [];
   let deployed = live;
   let request;
@@ -40,7 +40,7 @@ function fakeTools({ plan = PLAN, answers = {}, live = false, receipts = ['devto
       request = args.find((arg) => arg.startsWith('request=')).slice(8);
       writes.push(`dispatch ${args.filter((arg) => /^(key|digest|dry_run)=/.test(arg)).join(' ')}`);
     } else if (line.includes('run list')) {
-      return JSON.stringify([{ databaseId: 1, displayTitle: 'another' }, { databaseId: 7, displayTitle: `Publish ${LIVE} ${request}` }]);
+      return JSON.stringify([{ databaseId: 1, displayTitle: 'another' }, { databaseId: 7, displayTitle: `Publish ${key} ${request}` }]);
     } else if (line.includes('auth token')) {
       return 'owner-token';
     } else if (line.includes('rev-parse')) {
@@ -49,7 +49,7 @@ function fakeTools({ plan = PLAN, answers = {}, live = false, receipts = ['devto
       throw new Error('not an ancestor');
     } else if (line.includes('published.json')) {
       const done = (channel) => (receipts.includes(channel) ? { status: 'published' } : undefined);
-      return JSON.stringify({ posts: { [LIVE]: { devto: done('devto') } }, social: { [LIVE]: { threads: done('threads'), bluesky: done('bluesky') } } });
+      return JSON.stringify({ posts: { [key]: { devto: done('devto') } }, social: { [key]: { threads: done('threads'), bluesky: done('bluesky') } } });
     }
     return '';
   };
@@ -57,7 +57,7 @@ function fakeTools({ plan = PLAN, answers = {}, live = false, receipts = ['devto
     if (!deployed) throw new Error('page is not public');
     writes.push('verified');
   };
-  const input = { key: LIVE, approved: DIGEST, run, verifyPublic, gate: async () => ({ plan, files: [] }), digestOf: async () => digests.shift(), sleep: async () => {}, log: () => {} };
+  const input = { key, approved: DIGEST, run, verifyPublic, gate: async () => ({ plan, files: [] }), digestOf: async () => digests.shift(), sleep: async () => {}, log: () => {} };
   return { writes, input };
 }
 
@@ -185,4 +185,19 @@ test('only a manual start can publish', async () => {
     if (name === 'publish-and-deploy.yml') continue;
     assert.doesNotMatch(await fs.readFile(path.join(ROOT, '.github', 'workflows', name), 'utf8'), /npm run publish|publish-channels/);
   }
+});
+
+test('a guide dry run checks its evidence and performs no writes', async () => {
+  const { recheckEvidence, hashSource } = await import('./guide-evidence.mjs');
+  const body = Buffer.from('Starter 6 USD monthly standard Commercial License');
+  const observed = new Date();
+  const evidence = { version: 1, key: KEY, workload: '10 minutes and about 1500 words of narration', rows: [{ id: 'starter', provider: 'ElevenLabs', product: 'Starter', kind: 'subscription', amount: '6', unit: 'USD', cadence: 'monthly', priceQuote: '6 USD monthly', allowance: 'unavailable', conditions: 'standard', commercialUse: 'Commercial License', source: { url: 'https://elevenlabs.io/pricing', fetchedAt: observed.toISOString(), sha256: hashSource(body), locators: [body.toString()] } }] };
+  const { writes, input } = fakeTools({ key: KEY });
+  input.gate = async () => { const errors = await recheckEvidence(evidence, { key: KEY, now: observed, fetchSource: async () => new Response(body) }); if (errors.length) throw Error(errors.join()); return { plan: PLAN, files: [] }; };
+  assert.match((await publish({ ...input, dryRun: true })).status, /dry run/);
+  assert.deepEqual(writes, []);
+  const failed = fakeTools({ key: KEY });
+  failed.input.gate = async () => { const errors = await recheckEvidence(evidence, { key: KEY, now: observed, fetchSource: async () => new Response('changed') }); if (errors.length) throw Error(errors.join()); return { plan: PLAN, files: [] }; };
+  await assert.rejects(publish({ ...failed.input, dryRun: true }), /changed/);
+  assert.deepEqual(failed.writes, []);
 });
