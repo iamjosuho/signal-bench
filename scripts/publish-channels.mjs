@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { loadGateContext, notPending, runCoverGate, runGate, taipeiDate } from './social-gate.mjs';
-import { assertPublicImage } from './social-image.mjs';
+import { builtPage, contentDigest, releasePlan } from './release-content.mjs';
+import { assertPublicImage, assertPublicPage } from './social-image.mjs';
 import { fingerprint } from './social-review.mjs';
 import { findNearDuplicate, NEAR_DUPLICATE, normalizeText } from './social-rules.mjs';
 import { redactToken, threadsRequest } from './threads-api.mjs';
@@ -33,7 +34,7 @@ export function buildBlueskyFacets(text) {
   return facets;
 }
 
-async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, image, apiKey, dryRun, sleep }) {
+async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, image, ready, apiKey, dryRun }) {
   if (!apiKey) {
     return { status: 'skipped', reason: 'missing_devto_api_key' };
   }
@@ -60,7 +61,7 @@ async function publishToDevto({ title, bodyMarkdown, canonicalUrl, tags, image, 
     return { status: 'published', id: existing.id, url: existing.url, publishedAt: existing.published_at, recovered: true };
   }
 
-  await assertPublicImage(image, { sleep });
+  await ready();
   const response = await fetch('https://dev.to/api/articles', {
     method: 'POST',
     headers: {
@@ -109,7 +110,7 @@ function findEarlierCopy({ text, postUrl, recentPosts, channel }) {
   return null;
 }
 
-async function publishToBluesky({ text, postUrl, image, handle, appPassword, dryRun }) {
+async function publishToBluesky({ text, postUrl, image, ready, handle, appPassword, dryRun }) {
   if (!handle || !appPassword) {
     return { status: 'skipped', reason: 'missing_bluesky_credentials' };
   }
@@ -142,6 +143,7 @@ async function publishToBluesky({ text, postUrl, image, handle, appPassword, dry
     return { status: 'published', uri: existing.uri, cid: existing.cid, publishedAt: existing.createdAt, recovered: true };
   }
 
+  await ready();
   const uploadRes = await fetch('https://bsky.social/xrpc/com.atproto.repo.uploadBlob', {
     method: 'POST',
     headers: { 'Content-Type': 'image/png', Authorization: `Bearer ${session.accessJwt}` },
@@ -207,7 +209,7 @@ async function waitForThreadsContainer({ containerId, accessToken, sleep }) {
   }
 }
 
-async function publishToThreads({ text, topicTag, postUrl, image, userId, accessToken, dryRun, sleep }) {
+async function publishToThreads({ text, topicTag, postUrl, image, ready, userId, accessToken, dryRun, sleep }) {
   if (!userId || !accessToken) {
     return { status: 'skipped', reason: 'missing_threads_credentials' };
   }
@@ -226,7 +228,7 @@ async function publishToThreads({ text, topicTag, postUrl, image, userId, access
     return { status: 'published', id: existing.id, publishedAt: existing.timestamp, recovered: true };
   }
 
-  await assertPublicImage(image, { sleep });
+  await ready();
   const container = await threadsRequest(`${user}/threads`, {
     accessToken,
     method: 'POST',
@@ -261,7 +263,13 @@ export async function publishPending({
   today = taipeiDate(),
   // Fails closed: a caller that forgets the gate cannot post.
   gate = async () => ({ errors: ['no gate was run'] }),
-  coverGate = async () => ({ errors: ['no gate was run'] })
+  coverGate = async () => ({ errors: ['no gate was run'] }),
+  // The built article page, to compare with the live one.
+  page = async () => {
+    throw new Error('no built page to compare with the live site; not publishing');
+  },
+  // Limits the run to one post. Everything else that is waiting stays untouched.
+  only
 }) {
   published.posts = published.posts || {};
   published.social = published.social || {};
@@ -282,6 +290,12 @@ export async function publishPending({
     return image;
   }
 
+  // Runs right before a channel is written to, after looking for an earlier copy.
+  const readyFor = (slug, image) => async () => {
+    if (slug) await assertPublicPage({ url: urlFor(slug), html: await page(slug) }, { sleep });
+    await assertPublicImage(image, { sleep });
+  };
+
   async function run(receipts, channel, label, publish) {
     if (receipts[channel]?.status === 'published') {
       return;
@@ -299,37 +313,40 @@ export async function publishPending({
   }
 
   for (const { slug, fields, body } of posts) {
-    if (correctedSlugs.has(slug)) {
+    if (correctedSlugs.has(slug) || (only !== undefined && slug !== only)) {
       continue;
     }
     published.posts[slug] = published.posts[slug] || {};
-    await run(published.posts[slug], 'devto', { type: 'post', slug }, async () =>
-      publishToDevto({
-        image: passed(await coverGate({ slug, fields })),
+    await run(published.posts[slug], 'devto', { type: 'post', slug }, async () => {
+      const image = passed(await coverGate({ slug, fields }));
+      return publishToDevto({
+        image,
+        ready: readyFor(slug, image),
         title: fields.title,
         bodyMarkdown: body,
         canonicalUrl: urlFor(slug),
         tags: fields.tags,
         apiKey: env.DEVTO_API_KEY || '',
-        dryRun,
-        sleep
-      })
-    );
+        dryRun
+      });
+    });
   }
 
   const publishers = {
-    bluesky: (entry, postUrl, image) =>
+    bluesky: (entry, postUrl, image, ready) =>
       publishToBluesky({
         image,
+        ready,
         text: entry.text,
         postUrl,
         handle: env.BLUESKY_HANDLE || '',
         appPassword: env.BLUESKY_APP_PASSWORD || '',
         dryRun
       }),
-    threads: (entry, postUrl, image) =>
+    threads: (entry, postUrl, image, ready) =>
       publishToThreads({
         image,
+        ready,
         text: entry.text,
         topicTag: entry.topicTag,
         postUrl,
@@ -340,6 +357,7 @@ export async function publishPending({
       })
   };
   for (const { key, payload } of socials) {
+    if (only !== undefined && key !== only) continue;
     for (const [channel, publish] of Object.entries(publishers)) {
       // Old, corrected, expired and already published posts. Threads joined later than the other
       // channels, so articles from before its start date have no receipt and must not be backfilled.
@@ -350,7 +368,8 @@ export async function publishPending({
       await run(published.social[key], channel, { type: 'social', key }, async () => {
         const image = passed(await gate({ key, payload, channel }));
         const entry = payload[channel];
-        const result = await publish(entry, payload.standalone === true ? undefined : urlFor(payload.postSlug), image);
+        const slug = payload.standalone === true ? undefined : payload.postSlug;
+        const result = await publish(entry, slug && urlFor(slug), image, readyFor(slug, image));
         if (result.status !== 'published') {
           return result;
         }
@@ -387,6 +406,21 @@ async function main() {
   const published = JSON.parse(await fs.readFile(PUBLISHED_PATH, 'utf8'));
   const content = await loadContent();
   const context = await loadGateContext(content);
+  // A live run posts one named post, and only the exact files that were approved.
+  const key = process.env.PUBLISH_KEY || undefined;
+  if (!key && !dryRun) {
+    throw new Error('PUBLISH_KEY is required; use npm run release');
+  }
+  if (key) {
+    const digest = await contentDigest(key);
+    if (digest !== process.env.PUBLISH_DIGEST) {
+      throw new Error(`the files of ${key} are not the approved ones (digest ${digest}); not publishing`);
+    }
+    const blocked = releasePlan({ key, ...context }).filter((entry) => entry.blocked);
+    if (blocked.length > 0) {
+      throw new Error(`${key} cannot be released: ${blocked.map((entry) => `${entry.channel}: ${entry.blocked}`).join('; ')}`);
+    }
+  }
   const { actions, failures } = await publishPending({
     ...content,
     siteBaseUrl: siteConfig.siteBaseUrl,
@@ -395,11 +429,21 @@ async function main() {
     gate: ({ key, payload, channel }) => runGate({ key, payload, channel, context, live: true }),
     coverGate: ({ slug, fields }) => runCoverGate({ slug, fields, context, live: true }),
     published,
+    page: builtPage,
+    only: key,
     env: process.env,
     dryRun,
     save: (state) => fs.writeFile(PUBLISHED_PATH, JSON.stringify(state, null, 2) + '\n', 'utf8')
   });
 
+  if (key && !dryRun) {
+    // A channel that was skipped, for example without credentials, is not a finished release.
+    for (const { channel, done } of releasePlan({ key, ...context, published })) {
+      if (!done && !failures.some((failure) => failure.channel === channel)) {
+        failures.push({ key, channel, error: 'has no receipt after the run' });
+      }
+    }
+  }
   console.log(JSON.stringify({ dryRun, actions, failures }, null, 2));
   if (failures.length > 0) {
     process.exitCode = 1;

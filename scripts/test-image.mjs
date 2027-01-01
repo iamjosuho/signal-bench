@@ -28,4 +28,7 @@ export const assetOf = (bytes, siteBaseUrl = 'https://site.dev') => ({
   url: imageUrl(siteBaseUrl, 'p1', 'social', sha256(bytes))
 });
 
+export const PAGE = Buffer.from('<!doctype html><title>The article</title>');
+export const pageResponse = (html = PAGE) => new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+
 export const pngResponse = (bytes) => new Response(bytes, { headers: { 'content-type': 'image/png' } });

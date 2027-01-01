@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { publishPending } from './publish-channels.mjs';
-import { assetOf, pngResponse } from './test-image.mjs';
+import { assetOf, PAGE, pageResponse, pngResponse } from './test-image.mjs';
 
 const POST_URL = 'https://site.dev/posts/p1/';
 const ENV = { DEVTO_API_KEY: 'k', BLUESKY_HANDLE: 'h', BLUESKY_APP_PASSWORD: 'p' };
 
 const IMAGE = assetOf(Buffer.from('image bytes'));
 
-function fakeChannels({ devto = [], bluesky = [], blueskyDown = false, publicImage = IMAGE.bytes, uploadedSize = IMAGE.bytes.length } = {}) {
+function fakeChannels({ devto = [], bluesky = [], blueskyDown = false, publicImage = IMAGE.bytes, publicPage = PAGE, uploadedSize = IMAGE.bytes.length } = {}) {
   const posted = [];
   const sent = {};
   const fetch = async (url, options = {}) => {
@@ -19,6 +19,7 @@ function fakeChannels({ devto = [], bluesky = [], blueskyDown = false, publicIma
       sent.devto = JSON.parse(options.body).article;
       return Response.json({ id: 1, url: 'https://dev.to/x', cover_image: 'https://media.dev.to/x' });
     }
+    if (href === POST_URL) return pageResponse(publicPage);
     if (href === IMAGE.url) return publicImage ? pngResponse(publicImage) : new Response('', { status: 404 });
     if (href.includes('uploadBlob')) {
       sent.upload = options.body;
@@ -50,6 +51,7 @@ async function publish(t, channels, published, fields = {}, gates = {}) {
     today: '2026-12-30',
     gate: async () => ({ errors: [], image: IMAGE }),
     coverGate: async () => ({ errors: [], image: IMAGE }),
+    page: async () => PAGE,
     sleep: async () => {},
     ...gates,
     save: async (state) => saves.push(structuredClone(state))
@@ -110,6 +112,8 @@ test('a problem with the image never leads to a post without one', async (t) => 
   const cases = [
     [{ publicImage: null }, {}, 'devto', /not public.*HTTP 404/],
     [{ publicImage: Buffer.from('older image') }, {}, 'devto', /other bytes/],
+    [{ publicImage: null }, {}, 'bluesky', /not public.*HTTP 404/],
+    [{ publicImage: Buffer.from('older image') }, {}, 'bluesky', /other bytes/],
     [{ uploadedSize: 1 }, {}, 'bluesky', /did not store the image/],
     [{}, { gate: refused, coverGate: refused }, 'bluesky', /has no image/],
     [{}, { gate: forgotten, coverGate: forgotten }, 'devto', /returned no image/]
@@ -120,4 +124,23 @@ test('a problem with the image never leads to a post without one', async (t) => 
     assert.ok(!channels.posted.includes(channel));
     assert.match(failures.find((failure) => failure.channel === channel).error, reason);
   }
+});
+
+test('no channel is written to while the article is not live exactly as built', async (t) => {
+  const home = Buffer.from('<title>Home | SignalBench</title>');
+  const unknown = { page: undefined };
+  for (const [options, gates, reason] of [[{ publicPage: home }, {}, /page is not public.*other bytes/], [{}, unknown, /no built page/]]) {
+    const channels = fakeChannels(options);
+    const { failures } = await publish(t, channels, {}, {}, gates);
+    assert.deepEqual(channels.posted, []);
+    assert.equal(channels.sent.upload, undefined);
+    assert.deepEqual(failures.map((failure) => failure.channel), ['devto', 'bluesky']);
+    for (const { error } of failures) assert.match(error, reason);
+  }
+});
+
+test('a run for one post leaves every other waiting post alone', async (t) => {
+  const channels = fakeChannels();
+  const { actions, failures } = await publish(t, channels, {}, {}, { only: 'p2' });
+  assert.deepEqual([channels.posted, actions, failures], [[], [], []]);
 });

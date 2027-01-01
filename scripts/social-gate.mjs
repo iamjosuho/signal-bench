@@ -36,6 +36,8 @@ const DUPLICATE_WINDOW_DAYS = 30;
 export const taipeiDate = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
 const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 
+export const isExpired = (date, today) => !isIsoDate(date) || daysBetween(date, today) > MAX_POST_AGE_DAYS;
+
 // Why a channel of a payload will never be posted, or null when it is waiting to go out.
 export function notPending({ key, payload, channel, posts, published, threadsStartDate, today }) {
   if (!payload[channel]) return 'no text for this channel';
@@ -46,7 +48,7 @@ export function notPending({ key, payload, channel, posts, published, threadsSta
     if (channel === 'threads' && post && !isThreadsEligible(post.fields.date, threadsStartDate)) return 'before the Threads start date';
   }
   if (channel === 'threads' && !isThreadsEligible(payload.date, threadsStartDate)) return 'before the Threads start date';
-  if (!isIsoDate(payload.date) || daysBetween(payload.date, today) > MAX_POST_AGE_DAYS) return 'expired';
+  if (isExpired(payload.date, today)) return 'expired';
   return null;
 }
 

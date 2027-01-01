@@ -115,8 +115,8 @@ export function checkImageLive({ key, date, images, snapshots, liveIndex }) {
   }
 }
 
-// Threads and DEV.to fetch the image themselves, so it must be online, unchanged, before we post.
-export async function assertPublicImage({ url, sha256: expected }, { sleep = async () => {}, attempts = 3 } = {}) {
+// The site answers unknown addresses with its home page and status 200, so only the bytes prove anything.
+async function assertPublic({ what, url, type: expectedType, sha256: expected }, { sleep = async () => {}, attempts = 3 } = {}) {
   let problem;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     if (attempt > 1) await sleep(10_000);
@@ -125,15 +125,18 @@ export async function assertPublicImage({ url, sha256: expected }, { sleep = asy
       const type = response.headers.get('content-type') || '';
       const bytes = Buffer.from(await response.arrayBuffer());
       if (!response.ok) problem = `HTTP ${response.status}`;
-      else if (!type.startsWith('image/png')) problem = `content type "${type}"`;
-      else if (sha256(bytes) !== expected) problem = 'other bytes than the reviewed image';
+      else if (!type.startsWith(expectedType)) problem = `content type "${type}"`;
+      else if (sha256(bytes) !== expected) problem = `other bytes than the reviewed ${what}`;
       else return;
     } catch (error) {
       problem = error.message;
     }
   }
-  throw new Error(`image is not public at ${url} (${problem}); deploy the site first, not publishing`);
+  throw new Error(`${what} is not public at ${url} (${problem}); deploy the site first, not publishing`);
 }
+
+export const assertPublicImage = ({ url, sha256: expected }, options) => assertPublic({ what: 'image', url, type: 'image/png', sha256: expected }, options);
+export const assertPublicPage = ({ url, html }, options) => assertPublic({ what: 'page', url, type: 'text/html', sha256: sha256(html) }, options);
 
 async function main() {
   const [command, key] = process.argv.slice(2);

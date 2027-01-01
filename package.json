@@ -11,6 +11,7 @@
     "build": "node scripts/build-site.mjs",
     "deploy:pages": "npx --yes wrangler pages deploy dist --project-name signal-bench --branch main --commit-dirty=true",
     "deploy:worker": "npx --yes wrangler deploy --config worker/wrangler.toml",
+    "release": "node scripts/release.mjs",
     "publish": "node scripts/publish-channels.mjs",
     "social": "node scripts/social-gate.mjs",
     "image": "node scripts/social-image.mjs",

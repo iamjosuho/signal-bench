@@ -5,7 +5,7 @@ import path from 'node:path';
 import { loadContent, publishPending } from './publish-channels.mjs';
 import { checkConnection, checkTokenExpiry, fetchThreadsMetrics, isThreadsEligible, redactToken } from './threads-api.mjs';
 import { checkText } from './social-rules.mjs';
-import { assetOf, pngResponse } from './test-image.mjs';
+import { assetOf, PAGE, pageResponse, pngResponse } from './test-image.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const TOKEN = 'THAAsecret-token_123';
@@ -19,13 +19,17 @@ const EXISTING = [
 
 const IMAGE = assetOf(Buffer.from('image bytes'));
 
-function fakeThreads(t, { statuses = ['FINISHED'], existing = [], createError, publicImage = IMAGE.bytes } = {}) {
+function fakeThreads(t, { statuses = ['FINISHED'], existing = [], createError, publicImage = IMAGE.bytes, publicPage = PAGE } = {}) {
   const calls = [];
   calls.sent = [];
   const queue = [...statuses];
   t.mock.method(globalThis, 'fetch', async (input, options = {}) => {
     const url = new URL(input);
     const method = options.method || 'GET';
+    if (url.href === POST_URL) {
+      calls.push('GET page');
+      return pageResponse(publicPage);
+    }
     if (url.href === IMAGE.url) {
       calls.push('GET image');
       return publicImage ? pngResponse(publicImage) : new Response('', { status: 404 });
@@ -59,6 +63,7 @@ async function publishOne({ date = '2026-12-31', fields = {}, published = {}, ..
     save: async () => {},
     sleep: async (ms) => waits.push(ms),
     today: '2026-12-31',
+    page: async () => PAGE,
     gate: async () => ({ errors: [], image: IMAGE }),
     coverGate: async () => ({ errors: [], image: IMAGE }),
     ...rest
@@ -126,6 +131,7 @@ test('a new article is published only after its container is ready', async (t) =
   assert.deepEqual(calls.sent, [{ media_type: 'IMAGE', image_url: IMAGE.url, alt_text: IMAGE.alt, text: `Hi ${POST_URL}` }]);
   assert.deepEqual([...calls], [
     'GET /v1.0/42/threads',
+    'GET page',
     'GET image',
     'POST /v1.0/42/threads',
     'GET /v1.0/c1',
