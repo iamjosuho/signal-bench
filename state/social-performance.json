@@ -23,6 +23,7 @@
         }
       },
       "features": {
+        "image": false,
         "characters": 287,
         "lines": 5,
         "firstLineCharacters": 47,
@@ -30,10 +31,19 @@
         "question": false,
         "topicTag": false
       },
-      "checkpoints": {},
+      "checkpoints": {
+        "day1": {
+          "views": 12,
+          "likes": 0,
+          "replies": 0,
+          "reposts": 0,
+          "quotes": 0,
+          "shares": 0
+        }
+      },
       "latest": {
-        "ageDays": 0,
-        "views": 11,
+        "ageDays": 1,
+        "views": 12,
         "likes": 0,
         "replies": 0,
         "reposts": 0,
@@ -48,31 +58,10 @@
       "textHash": "a5e81c6b110020e78775547fb4ce4515ae2f8539c36714d902badac3dd5a4f45",
       "review": null,
       "features": {
+        "image": false,
         "characters": 271,
         "lines": 1,
         "firstLineCharacters": 271,
-        "links": 1,
-        "question": false,
-        "topicTag": false
-      },
-      "checkpoints": {},
-      "latest": {
-        "ageDays": 0,
-        "likeCount": 0,
-        "replyCount": 0,
-        "repostCount": 0
-      }
-    },
-    "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5twbhhtxx23": {
-      "channel": "bluesky",
-      "key": "2026-12-28-1m-context-llm-pricing-breakdown",
-      "createdAt": "2026-12-30T00:33:38.493Z",
-      "textHash": "5a285f300195f2b869dfe88c576b9a402cf5f23da6eef05d41806bb4c14a43fd",
-      "review": null,
-      "features": {
-        "characters": 279,
-        "lines": 1,
-        "firstLineCharacters": 279,
         "links": 1,
         "question": false,
         "topicTag": false
@@ -91,6 +80,35 @@
         "repostCount": 0
       }
     },
+    "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5twbhhtxx23": {
+      "channel": "bluesky",
+      "key": "2026-12-28-1m-context-llm-pricing-breakdown",
+      "createdAt": "2026-12-30T00:33:38.493Z",
+      "textHash": "5a285f300195f2b869dfe88c576b9a402cf5f23da6eef05d41806bb4c14a43fd",
+      "review": null,
+      "features": {
+        "image": false,
+        "characters": 279,
+        "lines": 1,
+        "firstLineCharacters": 279,
+        "links": 1,
+        "question": false,
+        "topicTag": false
+      },
+      "checkpoints": {
+        "day1": {
+          "likeCount": 0,
+          "replyCount": 0,
+          "repostCount": 0
+        }
+      },
+      "latest": {
+        "ageDays": 2,
+        "likeCount": 0,
+        "replyCount": 0,
+        "repostCount": 0
+      }
+    },
     "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5rfsfochh2q": {
       "channel": "bluesky",
       "key": "2026-12-28-1m-context-llm-pricing-breakdown",
@@ -98,6 +116,7 @@
       "textHash": "900771f554509eacae72033530e982970c51412e0f935b55ffbda697fed02715",
       "review": null,
       "features": {
+        "image": false,
         "characters": 270,
         "lines": 1,
         "firstLineCharacters": 270,
@@ -105,9 +124,15 @@
         "question": false,
         "topicTag": false
       },
-      "checkpoints": {},
+      "checkpoints": {
+        "day3": {
+          "likeCount": 0,
+          "replyCount": 1,
+          "repostCount": 0
+        }
+      },
       "latest": {
-        "ageDays": 2,
+        "ageDays": 3,
         "likeCount": 0,
         "replyCount": 1,
         "repostCount": 0
@@ -120,6 +145,7 @@
       "textHash": "2f8e1d2a503130f39d338725e8bd86fe2cd8dede9fb483734f039fe91ca5d118",
       "review": null,
       "features": {
+        "image": false,
         "characters": 279,
         "lines": 1,
         "firstLineCharacters": 279,
@@ -127,9 +153,15 @@
         "question": false,
         "topicTag": false
       },
-      "checkpoints": {},
+      "checkpoints": {
+        "day3": {
+          "likeCount": 0,
+          "replyCount": 0,
+          "repostCount": 0
+        }
+      },
       "latest": {
-        "ageDays": 2,
+        "ageDays": 3,
         "likeCount": 0,
         "replyCount": 0,
         "repostCount": 0
