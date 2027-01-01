@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-31",
+  "postSlug": "2026-12-31-deepseek-night-rates",
+  "author": "claude-opus-5-6 cycle writer 2026-12-31",
+  "threads": {
+    "text": "DeepSeek V4.1 Flash 1214's OpenRouter list price is 10x its Dec 30 level, even off-peak.\n\nPer 1M tokens, in / out:\nDec 30, 00:31 UTC (now off-peak): $0.015 / $0.06\nPeak, Mon-Fri 01:00-04:00 and 06:00-10:00 UTC: $0.30 / $1.20\nAll other hours: $0.15 / $0.60\n\nIn EST, peak is Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m.\n\nMany providers list lower flat rates, so your bill may differ. Compare before moving a nightly job.\n\nhttps://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+    "topicTag": "AI",
+    "models": [
+      "deepseek/deepseek-v4.1-flash-1214"
+    ]
+  },
+  "bluesky": {
+    "text": "DeepSeek V4.1 Flash 1214's OpenRouter list price is up 10x off-peak since Dec 30.\nPeak is double: Mon-Fri 01:00-04:00, 06:00-10:00 UTC (Sun-Thu 8-11pm, Mon-Fri 1-5am EST)\n\nBatch costs less, and other providers may too: https://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+    "models": [
+      "deepseek/deepseek-v4.1-flash-1214",
+      "deepseek/deepseek-v4.1-flash-1214:batch"
+    ]
+  }
+}

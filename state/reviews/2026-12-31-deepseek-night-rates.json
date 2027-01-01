@@ -1,0 +1,261 @@
+{
+  "threads": {
+    "author": "claude-opus-5-6 cycle writer 2026-12-31",
+    "attempts": [
+      {
+        "hash": "aac060f90de024d36cd121852c74f2919050e97833f03de2e368718fb422ffcf",
+        "text": "DeepSeek V4.1 Flash 1214's OpenRouter list price now doubles on US weeknights.\n\nPer 1M tokens, input / output:\nMon-Fri 01:00-04:00 and 06:00-10:00 UTC (8-11 p.m. and 1-5 a.m. EST): $0.30 / $1.20\nAll other hours: $0.15 / $0.60\nBatch, any hour: $0.05 / $0.15\n\nYesterday it was listed at $0.015 / $0.06. Some providers still charge flat rates.\n\nIf you have a 2 a.m. job, move it to daytime or use batch.\n\nhttps://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+        "topicTag": "AI",
+        "reviewer": "Claude Opus 5.6 (claude-opus-5-6), session rev-threads-1",
+        "reviewedAt": "2026-12-31T05:05:27.170Z",
+        "scores": {
+          "accuracy": {
+            "score": 1,
+            "reason": "The model name, all three price pairs, the UTC windows and 'Yesterday it was listed at $0.015 / $0.06' match the facts. The days are wrong for US readers: 'Mon-Fri 01:00-04:00 ... UTC (8-11 p.m. ... EST)' reads as Mon-Fri evenings, but Monday 01:00 UTC is Sunday 8 p.m. EST. The evening peak is therefore Sun-Thu, Friday evening is off-peak, and 'US weeknights' has the same problem. The post also never says that even the off-peak $0.15 / $0.60 is 10x yesterday's listing."
+          },
+          "honesty": {
+            "score": 1,
+            "reason": "'now doubles on US weeknights' implies the night surcharge is new, but the article says the December 30 snapshot 'did not record schedules, so we can't say whether a higher peak rate already existed'. The post does not carry that caveat. The first line also undersells the known change, a 10x to 20x higher listing. 'Some providers still charge flat rates' is fair but omits that many were below the off-peak rate, so actual bills may differ from the list price."
+          },
+          "hook": {
+            "score": 1,
+            "reason": "'DeepSeek V4.1 Flash 1214's OpenRouter list price now doubles on US weeknights' is concrete and does not tease, and users of the model will see why it matters. It misses the bigger news, that the listing rose at least 10x since yesterday at every hour."
+          },
+          "takeaway": {
+            "score": 2,
+            "reason": "'If you have a 2 a.m. job, move it to daytime or use batch' is one clear action, and the listed rates support both options."
+          },
+          "specificity": {
+            "score": 2,
+            "reason": "It gives the exact listing, UTC and EST hours, and input / output prices for each tier, such as 'Batch, any hour: $0.05 / $0.15'."
+          },
+          "share": {
+            "score": 2,
+            "reason": "Anyone running overnight jobs on this model has a practical reason to send the peak hours and the $0.05 / $0.15 batch alternative to a colleague."
+          },
+          "readable": {
+            "score": 1,
+            "reason": "The layout is short and clear, but 'Mon-Fri 01:00-04:00 and 06:00-10:00 UTC (8-11 p.m. and 1-5 a.m. EST)' packs two windows, two time zones and an unstated day shift into one line. 'Yesterday it was listed at $0.015 / $0.06' leaves the reader to work out the 10x jump."
+          },
+          "human": {
+            "score": 2,
+            "reason": "Plain and direct, with no slogans or filler. 'If you have a 2 a.m. job, move it to daytime or use batch' sounds like a person giving advice."
+          }
+        },
+        "suggestion": "Fix the EST days: write '(Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m. EST)' and change 'now doubles on US weeknights' to 'is now 2x higher during US night hours, Sunday evening to Friday morning'. Then extend the yesterday line to: 'Yesterday it was listed at $0.015 / $0.06, so even off-peak is 10x higher. We don't know if a peak rate already existed.'"
+      },
+      {
+        "hash": "fc1ac52d3c06145a3e650ba53f8ef80ba12bc87a448702a8920b91308478e97a",
+        "text": "DeepSeek V4.1 Flash 1214 now lists at 10x its Dec 30 price on OpenRouter, 20x on US weeknights.\n\nPer 1M tokens, input / output:\nDec 30, 00:31 UTC: $0.015 / $0.06\nNow, Mon-Fri 01:00-04:00 and 06:00-10:00 UTC: $0.30 / $1.20\nAll other hours: $0.15 / $0.60\n\nIn EST, that peak is Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m.\n\nMany providers list flat, lower rates. Compare them before you move a nightly job.\n\nhttps://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+        "topicTag": "AI",
+        "reviewer": "claude-opus-5-6, Claude Agent SDK session rev-threads-2",
+        "reviewedAt": "2026-12-31T05:06:29.884Z",
+        "scores": {
+          "accuracy": {
+            "score": 1,
+            "reason": "The prices, UTC windows, EST conversion, 10x and 20x multiples and model name all match the facts. 'Many providers list flat, lower rates' is supported by the article. But '20x on US weeknights' is too broad: Friday evening is off-peak, 11 p.m.-1 a.m. EST is off-peak every night, and Sunday evening is peak. The post's own line 'Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m.' contradicts it."
+          },
+          "honesty": {
+            "score": 1,
+            "reason": "The first line is stronger than the body supports: '20x on US weeknights' reads as all night, every weeknight, but the peak is two windows totalling 7 hours. The 20x also compares a peak rate with a Dec 30 reading taken at 00:31 UTC, an off-peak hour under today's schedule. The post shows the timestamp but never says that, or that any earlier peak rate is unknown. 'Lists at' is suitably careful and does not claim DeepSeek raised its price."
+          },
+          "hook": {
+            "score": 2,
+            "reason": "'now lists at 10x its Dec 30 price on OpenRouter' names the model, the platform and the size of the change at once, with no teasing. The weeknight wording needs fixing, but the relevance to someone paying for this model is immediate."
+          },
+          "takeaway": {
+            "score": 2,
+            "reason": "'Compare them before you move a nightly job' gives one clear action, and the listed peak hours let the reader check whether their job is affected."
+          },
+          "specificity": {
+            "score": 2,
+            "reason": "It gives exact input and output prices, '$0.015 / $0.06' against '$0.30 / $1.20' and '$0.15 / $0.60', plus a timestamped baseline and exact UTC and EST windows. Only 'Many providers' is unquantified."
+          },
+          "share": {
+            "score": 2,
+            "reason": "A 10x listing jump plus a time-of-day schedule that hits overnight US jobs is a real reason to send this to whoever owns the cron job, and the 'Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m.' line is worth saving."
+          },
+          "readable": {
+            "score": 2,
+            "reason": "Short blocks, with 'Per 1M tokens, input / output:' defining the units before the prices. The UTC and EST windows are dense but clear, and the post makes sense without opening the link."
+          },
+          "human": {
+            "score": 2,
+            "reason": "Plain and direct, with no slogans or stock phrases. 'Compare them before you move a nightly job' sounds like practical advice from a developer, though the price block is a little report-like."
+          }
+        },
+        "suggestion": "Change the first line to 'DeepSeek V4.1 Flash 1214 now lists at 10x its Dec 30 price on OpenRouter, 20x in weekday peak hours (UTC).' and add to the Dec 30 line that the reading was at an hour that is off-peak under today's schedule."
+      },
+      {
+        "hash": "16fb7c9f67787b80e48e37df7c580e6b5cb9bae2a0d17e781c3766c0041ba572",
+        "text": "DeepSeek V4.1 Flash 1214's OpenRouter list price is 10x its Dec 30 level, even off-peak.\n\nPer 1M tokens, in / out:\nDec 30, 00:31 UTC (now off-peak): $0.015 / $0.06\nPeak, Mon-Fri 01:00-04:00 and 06:00-10:00 UTC: $0.30 / $1.20\nAll other hours: $0.15 / $0.60\n\nIn EST, peak is Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m.\n\nMany providers list lower flat rates, so your bill may differ. Compare before moving a nightly job.\n\nhttps://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+        "topicTag": "AI",
+        "reviewer": "claude-opus-5-6, session rev-threads-3",
+        "reviewedAt": "2026-12-31T05:07:01.174Z",
+        "scores": {
+          "accuracy": {
+            "score": 2,
+            "reason": "All figures match the facts: '$0.015 / $0.06' is the previous price, '$0.30 / $1.20' the peak rate and '$0.15 / $0.60' the off-peak rate, so '10x its Dec 30 level, even off-peak' is right for both input and output. 'Mon-Fri 01:00-04:00 and 06:00-10:00 UTC' matches the schedule, and 'Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m.' is the correct EST conversion. Dec 30 is a Wednesday, so 00:31 UTC does fall in today's off-peak hours. 'DeepSeek V4.1 Flash 1214' names the exact listing. 'Many providers list lower flat rates' is supported by the article's endpoint check."
+          },
+          "honesty": {
+            "score": 2,
+            "reason": "The first line says 'OpenRouter list price', not that DeepSeek raised its price, and it uses the lower 10x off-peak multiple instead of the 20x peak one. 'Many providers list lower flat rates, so your bill may differ' limits the claim. It does not say that the cause is unknown or that the listing may simply reflect a different top provider, but it implies no cause either. The linked article carries the affiliate disclosure."
+          },
+          "hook": {
+            "score": 2,
+            "reason": "'DeepSeek V4.1 Flash 1214's OpenRouter list price is 10x its Dec 30 level, even off-peak' gives the model, the platform, the size of the change and the baseline date in one line, with no teasing. Anyone using this model knows at once that it matters to them."
+          },
+          "takeaway": {
+            "score": 1,
+            "reason": "'Compare before moving a nightly job' is an action, but it does not say what to compare or where. It also leaves out the clearest option in the facts: the :batch listing at $0.05 / $0.15, which is cheaper than the standard list rate at every hour."
+          },
+          "specificity": {
+            "score": 2,
+            "reason": "It gives the exact listing, the snapshot time 'Dec 30, 00:31 UTC', input and output prices for each period, and the peak windows with weekdays in both UTC and EST. Only 'Many providers' is general."
+          },
+          "share": {
+            "score": 2,
+            "reason": "A 10x list price change plus a peak schedule already converted to 'Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m.' EST is worth sending to a colleague who runs overnight jobs on this model."
+          },
+          "readable": {
+            "score": 1,
+            "reason": "The short price lines work on a phone, but 'Dec 30, 00:31 UTC (now off-peak)' is confusing: it can be read as saying it is off-peak right now, when it means that hour is off-peak under today's schedule. Two sets of day and hour ranges in UTC and EST also take a second look."
+          },
+          "human": {
+            "score": 2,
+            "reason": "Plain and direct, with no slogans or stock phrases. 'Compare before moving a nightly job' sounds like practical advice from a person, though the middle of the post reads a little like a data sheet."
+          }
+        },
+        "suggestion": "Replace 'Compare before moving a nightly job.' with a concrete action: 'If the job can wait, the :batch listing is $0.05 / $0.15 at any hour.' If there is room, also change '(now off-peak)' to '(an off-peak hour in today's schedule)'."
+      }
+    ]
+  },
+  "bluesky": {
+    "author": "claude-opus-5-6 cycle writer 2026-12-31",
+    "attempts": [
+      {
+        "hash": "c1d40ddc1e43fccddb3050cdcbcacb49dd6cdd4bc70a2296b2b7d359479e8584",
+        "text": "DeepSeek V4.1 Flash 1214's OpenRouter list price now doubles on US weeknights.\n\n$0.30 / $1.20 per 1M in/out Mon-Fri 01:00-04:00, 06:00-10:00 UTC (8-11pm, 1-5am EST)\n$0.15 / $0.60 all other hours\n\nRun 2am jobs by day: https://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+        "reviewer": "claude-opus-5-6, session rev-bluesky-1",
+        "reviewedAt": "2026-12-31T05:05:27.277Z",
+        "scores": {
+          "accuracy": {
+            "score": 1,
+            "reason": "The rates ($0.30 / $1.20 and $0.15 / $0.60), UTC windows and EST hour conversions all match the facts, and the name matches the 1214 listing. Two problems remain. First, 'Mon-Fri 01:00-04:00, 06:00-10:00 UTC (8-11pm, 1-5am EST)' drops the weekday shift: the 8-11pm EST window is Sun-Thu, so a reader would wrongly expect a Friday 8pm peak and miss the Sunday one. Second, it leaves out that the listing was $0.015 / $0.06 in the previous snapshot, so even 'all other hours' at $0.15 / $0.60 is 10x higher. That changes the meaning of a post that presents the news as a doubling."
+          },
+          "honesty": {
+            "score": 1,
+            "reason": "'now doubles on US weeknights' implies the peak rate is new, but the article says the December 30 snapshot did not record schedules, so it is unknown whether a higher peak rate already existed. Framing $0.15 / $0.60 as the normal rate also hides the 10x off-peak rise. 'OpenRouter's list price' is a fair qualifier, and there is no hype, but the post does not hint that many other providers of the model were flat and cheaper."
+          },
+          "hook": {
+            "score": 2,
+            "reason": "'DeepSeek V4.1 Flash 1214's OpenRouter list price now doubles on US weeknights' names the model, the place, the size of the effect and when it applies, without teasing. The word 'now' is an honesty issue, not a clarity one."
+          },
+          "takeaway": {
+            "score": 2,
+            "reason": "'Run 2am jobs by day' is one clear action, and it does reach the off-peak rate on weekdays from 5am to 8pm EST. It would be stronger with a time zone, since 2am Pacific is 10:00 UTC and already off-peak. The $0.05 / $0.15 batch listing is a cheaper option that the post does not mention."
+          },
+          "specificity": {
+            "score": 2,
+            "reason": "It gives the exact model, input and output prices for both periods, and exact windows: '$0.30 / $1.20 per 1M in/out Mon-Fri 01:00-04:00, 06:00-10:00 UTC'."
+          },
+          "share": {
+            "score": 1,
+            "reason": "The hours and the '$0.15 / $0.60 all other hours' comparison are useful to someone running overnight jobs on this model. The most shareable fact, that the list price is 10x to 20x the previous day's, is missing."
+          },
+          "readable": {
+            "score": 1,
+            "reason": "The structure is short, but '$0.30 / $1.20 per 1M in/out Mon-Fri 01:00-04:00, 06:00-10:00 UTC (8-11pm, 1-5am EST)' packs two prices, two windows and two time zones into one line. On a phone the reader has to pair the windows up and work out which days apply in EST."
+          },
+          "human": {
+            "score": 2,
+            "reason": "Plain and direct, with no slogans or stock phrases. 'Run 2am jobs by day' is terse but sounds like a person giving practical advice."
+          }
+        },
+        "suggestion": "Add the previous price and fix the EST days, dropping 'now doubles'. For example, open with 'DeepSeek V4.1 Flash 1214's OpenRouter list price is up 10x since yesterday, and 20x on US weeknights.' Then write the peak line as '$0.30 / $1.20 per 1M in/out Sun-Thu 8-11pm and Mon-Fri 1-5am EST' and cut the UTC hours to make room, since the linked article has them."
+      },
+      {
+        "hash": "454f387ef5ce9cb34f0721c125370836f52adb07b665e18d4b56b6dec3a0552c",
+        "text": "DeepSeek V4.1 Flash 1214 lists at 10x its Dec 30 OpenRouter price, 20x at peak.\n$0.30 / $1.20 per 1M Mon-Fri 01:00-04:00, 06:00-10:00 UTC (Sun-Thu 8-11pm, Mon-Fri 1-5am EST)\n$0.15 / $0.60 otherwise\n\nCompare providers: https://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+        "reviewer": "claude-opus-5-6, session rev-bluesky-2",
+        "reviewedAt": "2026-12-31T05:06:29.998Z",
+        "scores": {
+          "accuracy": {
+            "score": 2,
+            "reason": "All figures match. '10x' is $0.015/$0.06 -> $0.15/$0.60 and '20x at peak' is -> $0.30/$1.20. 'Mon-Fri 01:00-04:00, 06:00-10:00 UTC' matches the schedule, weekends are correctly covered by 'otherwise', and 'Sun-Thu 8-11pm, Mon-Fri 1-5am EST' is the right conversion, including the weekday shift. 'DeepSeek V4.1 Flash 1214' is the exact listing, and 'lists at' correctly limits the claim to the listed price."
+          },
+          "honesty": {
+            "score": 1,
+            "reason": "'Compare providers:' promises something the linked article does not deliver: it names no other provider's price, and only says many were below DeepSeek's off-peak rate and links to OpenRouter's endpoint list. The post also never says that the listed price may not be what you are billed, so '10x' can read as a 10x bill. '20x at peak' compares against a Dec 30 reading taken at an off-peak hour, with no schedule recorded, and the post does not say so."
+          },
+          "hook": {
+            "score": 2,
+            "reason": "'DeepSeek V4.1 Flash 1214 lists at 10x its Dec 30 OpenRouter price, 20x at peak' gives the model, platform, size of the change and baseline date in one line, with no teasing."
+          },
+          "takeaway": {
+            "score": 1,
+            "reason": "The hours imply moving jobs out of 'Sun-Thu 8-11pm, Mon-Fri 1-5am EST', but the post never says so. Its only instruction is 'Compare providers', which sends the reader elsewhere. It omits the most useful option, batch at $0.05 / $0.15 at any hour."
+          },
+          "specificity": {
+            "score": 2,
+            "reason": "It gives the exact listing, both rates ('$0.30 / $1.20', '$0.15 / $0.60'), the unit, the baseline date, and the windows in UTC and EST."
+          },
+          "share": {
+            "score": 2,
+            "reason": "A '10x' listed price jump with exact peak hours is worth sending to a colleague who runs this model in overnight jobs."
+          },
+          "readable": {
+            "score": 1,
+            "reason": "The first line is clear, but '$0.30 / $1.20 per 1M Mon-Fri 01:00-04:00, 06:00-10:00 UTC (Sun-Thu 8-11pm, Mon-Fri 1-5am EST)' packs two prices, two windows, two time zones and a weekday shift into one line. It does not label input/output or peak, so it takes a second reading on a phone."
+          },
+          "human": {
+            "score": 2,
+            "reason": "Plain and terse, with no slogans or filler. '$0.15 / $0.60 otherwise' reads like a developer's note."
+          }
+        },
+        "suggestion": "Replace 'Compare providers:' with a line the article supports, such as 'Batch is $0.05 / $0.15 at any hour, and other providers may charge less:'. This removes the promise of a comparison the page does not contain, signals that the listed price may not be your bill, and gives the reader a clear action."
+      },
+      {
+        "hash": "93cee36856b299bcec0ab475b26557b9714c319b5fe6800f6701a6f1f92d7603",
+        "text": "DeepSeek V4.1 Flash 1214's OpenRouter list price is up 10x off-peak since Dec 30.\nPeak is double: Mon-Fri 01:00-04:00, 06:00-10:00 UTC (Sun-Thu 8-11pm, Mon-Fri 1-5am EST)\n\nBatch costs less, and other providers may too: https://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+        "reviewer": "claude-opus-5-6, session rev-bluesky-3",
+        "reviewedAt": "2026-12-31T05:07:01.283Z",
+        "scores": {
+          "accuracy": {
+            "score": 2,
+            "reason": "'up 10x off-peak since Dec 30' matches $0.015 -> $0.15 input and $0.06 -> $0.60 output. 'Peak is double' matches $0.30/$1.20 against $0.15/$0.60. 'Mon-Fri 01:00-04:00, 06:00-10:00 UTC' matches the time-of-day data, and 'Sun-Thu 8-11pm, Mon-Fri 1-5am EST' is the correct conversion, including the Sunday shift. 'Batch costs less' holds at every hour ($0.05/$0.15). 'DeepSeek V4.1 Flash 1214' identifies the right listing and not the 1017 or undated one."
+          },
+          "honesty": {
+            "score": 2,
+            "reason": "'OpenRouter list price' limits the claim to the listing and does not say DeepSeek raised its price. '10x off-peak' uses the lower multiple, not the 20x peak one. 'other providers may too' is properly hedged and signals that the bill can differ from the list price. The link goes to an article that discloses possible affiliate links. The post could say the cause is unknown, but it does not imply one."
+          },
+          "hook": {
+            "score": 2,
+            "reason": "'DeepSeek V4.1 Flash 1214's OpenRouter list price is up 10x off-peak since Dec 30' gives the model, platform, size and date without teasing. A user of this model knows at once that their cost may have jumped. 'up 10x off-peak' is slightly awkward before peak hours are explained."
+          },
+          "takeaway": {
+            "score": 1,
+            "reason": "The reader can infer 'avoid these hours' or 'use batch' from the peak windows and 'Batch costs less, and other providers may too', but the post never states an action. It offers three possible responses without saying which to try first."
+          },
+          "specificity": {
+            "score": 1,
+            "reason": "The model, date, multiple and exact windows are concrete, but there is no dollar price anywhere. 'up 10x', 'Peak is double' and 'Batch costs less' are all relative, so the reader cannot tell that off-peak is now $0.15/$0.60 or that batch is $0.05/$0.15 per 1M."
+          },
+          "share": {
+            "score": 2,
+            "reason": "A 10x list price jump plus exact peak hours in UTC and EST is worth sending to a colleague who runs scheduled jobs on this model. 'Mon-Fri 1-5am EST' directly affects overnight jobs."
+          },
+          "readable": {
+            "score": 1,
+            "reason": "The first line is clear, but 'Mon-Fri 01:00-04:00, 06:00-10:00 UTC (Sun-Thu 8-11pm, Mon-Fri 1-5am EST)' packs two windows, two time zones and shifted weekdays into one line, which takes a second reading on a phone. 'Batch costs less' also leaves 'how much?' to the link."
+          },
+          "human": {
+            "score": 2,
+            "reason": "Plain and direct, with no slogans, filler or stock AI phrases. 'Batch costs less, and other providers may too' sounds like a person's note. The hours line is terse but suits a price alert."
+          }
+        },
+        "suggestion": "Put the actual prices in the first line, e.g. 'DeepSeek V4.1 Flash 1214's OpenRouter list price is up 10x off-peak since Dec 30: $0.015 -> $0.15 input, $0.06 -> $0.60 output per 1M.' If that exceeds the length limit, keep only the input price and label it as input."
+      }
+    ]
+  }
+}

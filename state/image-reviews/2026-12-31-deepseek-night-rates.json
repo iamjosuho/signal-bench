@@ -1,0 +1,135 @@
+{
+  "threads": {
+    "author": "claude-opus-5-6 image-pipeline worker",
+    "attempts": [
+      {
+        "hash": "4a9f6ff341660c02fcd1a59ae6877ee1e1fee0d6ca9b5ab31a72be723746a89d",
+        "imageSha256": "3ba9a3733cf362570b9588fd42dcae334e7f8c9c914a6dba9b52d209edabb91a",
+        "alt": "List price doubles in peak hours. Bar chart by hour: DeepSeek V4.1 Flash 1214, OpenRouter list price, USD per 1M tokens, input / output.\nMon-Fri 01:00-04:00 and 06:00-10:00 UTC: $0.30 / $1.20\nAll other hours: $0.15 / $0.60\nPeak in EST: Mon-Fri 1-5 a.m., Sun-Thu 8-11 p.m. (chart: Mon-Thu). Many providers list lower flat rates. Source: OpenRouter, Dec 31, 2026, 03:42 UTC.",
+        "text": "DeepSeek V4.1 Flash 1214's OpenRouter list price is 10x its Dec 30 level, even off-peak.\n\nPer 1M tokens, in / out:\nDec 30, 00:31 UTC (now off-peak): $0.015 / $0.06\nPeak, Mon-Fri 01:00-04:00 and 06:00-10:00 UTC: $0.30 / $1.20\nAll other hours: $0.15 / $0.60\n\nIn EST, peak is Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m.\n\nMany providers list lower flat rates, so your bill may differ. Compare before moving a nightly job.\n\nhttps://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+        "topicTag": "AI",
+        "reviewer": "claude-opus-5-6, Claude Code subagent session (session ID not available)",
+        "reviewedAt": "2026-12-31T05:41:40.018Z",
+        "scores": {
+          "accuracy": {
+            "score": 2,
+            "reason": "Peak $0.30 / $1.20 and off-peak $0.15 / $0.60 match the facts. The UTC windows Mon-Fri 01:00-04:00 and 06:00-10:00 convert correctly to Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m. EST. The navy bars cover exactly hours 1-4 and 20-22, and Mon-Thu is the correct set of EST days that have both peaks. The model name, unit and 03:42 UTC source time match, and the alt text agrees. Nothing contradicts the post."
+          },
+          "honesty": {
+            "score": 2,
+            "reason": "Bars start at the baseline, and the peak bars are about 275 px tall against about 137 px off-peak, a true 2x. 'List price' is in both the headline and the subtitle, and 'Many providers list lower flat rates' is on the image. The chart is labelled Mon-Thu, so it does not imply weekend peaks. The 10x rise since Dec 30 is not shown, but the headline is limited to peak hours and the post opens with that rise."
+          },
+          "message": {
+            "score": 2,
+            "reason": "The large headline 'List price doubles in peak hours' and the two tall navy blocks above a flat green row say the same thing at a glance."
+          },
+          "phone": {
+            "score": 1,
+            "reason": "At 390 px the headline, model name and prices are easy to read. The axis labels, the two Peak (EST/UTC) lines and the source line shrink to roughly 10-11 px, so they are legible but small, and the exact schedule is in those lines."
+          },
+          "design": {
+            "score": 2,
+            "reason": "Clean price-tag shape, consistent navy for peak and green for off-peak, and nothing cut off or overlapping. Minor flaws: the '8-11 p.m.' label starts left of its bars, over off-peak hours, and the five text lines under the chart are fairly dense."
+          },
+          "fit": {
+            "score": 2,
+            "reason": "The hourly chart shows when the peaks fall in a US Eastern day, which the post only lists as text. The model, unit, time zone, source and provider caveat are all present, so it makes sense alone. It does not show the post's lead point, the 10x rise."
+          },
+          "alt": {
+            "score": 2,
+            "reason": "The alt text gives the headline, chart type, model, unit, both price pairs, the UTC and EST windows, the Mon-Thu chart scope, the provider caveat and the source time. Only the word 'off-peak' (given as 'All other hours') and the @pinemarlo handle are left out."
+          }
+        },
+        "suggestion": "Enlarge the two Peak (EST/UTC) lines and the axis labels, using the empty space around the star at the top, so the schedule is easy to read at 390 px."
+      }
+    ]
+  },
+  "bluesky": {
+    "author": "claude-opus-5-6 image-pipeline worker",
+    "attempts": [
+      {
+        "hash": "f4d54b99ed6fde0b4cb38d1572948925bf08d767a43cfa16224cb5e3b5f09330",
+        "imageSha256": "3ba9a3733cf362570b9588fd42dcae334e7f8c9c914a6dba9b52d209edabb91a",
+        "alt": "List price doubles in peak hours. Bar chart by hour: DeepSeek V4.1 Flash 1214, OpenRouter list price, USD per 1M tokens, input / output.\nMon-Fri 01:00-04:00 and 06:00-10:00 UTC: $0.30 / $1.20\nAll other hours: $0.15 / $0.60\nPeak in EST: Mon-Fri 1-5 a.m., Sun-Thu 8-11 p.m. (chart: Mon-Thu). Many providers list lower flat rates. Source: OpenRouter, Dec 31, 2026, 03:42 UTC.",
+        "text": "DeepSeek V4.1 Flash 1214's OpenRouter list price is up 10x off-peak since Dec 30.\nPeak is double: Mon-Fri 01:00-04:00, 06:00-10:00 UTC (Sun-Thu 8-11pm, Mon-Fri 1-5am EST)\n\nBatch costs less, and other providers may too: https://signal-bench.pages.dev/posts/2026-12-31-deepseek-night-rates/",
+        "reviewer": "Claude Opus 5.6 (claude-opus-5-6), independent subagent session, 2026-12-31",
+        "reviewedAt": "2026-12-31T05:41:40.313Z",
+        "scores": {
+          "accuracy": {
+            "score": 2,
+            "reason": "Peak $0.30 / $1.20 and off-peak $0.15 / $0.60 match the facts. UTC windows Mon-Fri 01:00-04:00 and 06:00-10:00 convert correctly to EST Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m. The 24 bars show peaks at hours 1-4 and 20-22, which is right for every day Mon-Thu in EST. Model name, unit and the 03:42 UTC source time match, the alt text agrees, and nothing contradicts the post. The @pinemarlo handle is not covered by the packet, so I could not check it."
+          },
+          "honesty": {
+            "score": 2,
+            "reason": "Bars rise from the baseline and the navy peak bars are about twice the height of the green ones (roughly 275 px against 137 px), matching the 2x price. 'List price' is in both the headline and the subtitle, the chart is labelled Mon-Thu so it does not imply weekend peaks, and 'Many providers list lower flat rates' keeps the key caveat, which the article supports."
+          },
+          "message": {
+            "score": 2,
+            "reason": "The headline 'List price doubles in peak hours' and the two tall navy blocks against short green bars give the same single message at a glance."
+          },
+          "phone": {
+            "score": 1,
+            "reason": "At 390 px the headline, model name and prices are easy to read. The axis labels, the two Peak (EST/UTC) lines and especially the source line are legible but small, at roughly 10-11 px, and take some effort."
+          },
+          "design": {
+            "score": 2,
+            "reason": "The price-tag shape suits the subject, the navy/green coding is consistent, and nothing is cut off or overlapping. The text block under the chart is dense, with five lines close together, but it stays aligned and orderly."
+          },
+          "fit": {
+            "score": 2,
+            "reason": "It shows where the peak hours fall in a US Eastern day and adds the actual dollar rates, which the post text lacks. Model, marketplace, unit, time zone and date are all on the image, so it stands alone."
+          },
+          "alt": {
+            "score": 2,
+            "reason": "It gives the headline, chart type, model, unit, both price pairs, peak hours in UTC and EST, the provider caveat and the source time. '(chart: Mon-Thu)' is terse, but no information needed to understand the image is missing."
+          }
+        },
+        "suggestion": "Enlarge the axis labels, the two Peak lines and the source line for phone reading, using the empty space around the star at the top to make room."
+      }
+    ]
+  },
+  "cover": {
+    "author": "claude-opus-5-6 image-pipeline worker",
+    "attempts": [
+      {
+        "hash": "3cb75430abe9d50bb1e6bfce8e6de34a4d2987fcb080f98c5cedd562924162fe",
+        "imageSha256": "6e4ba4ff4cfc75ed23fd8d254cb80f6c499950c79bd085840c9b6812e7a8b386",
+        "alt": "List price doubles in peak hours. Bar chart by hour: DeepSeek V4.1 Flash 1214, OpenRouter list price, USD per 1M tokens, input / output.\nMon-Fri 01:00-04:00 and 06:00-10:00 UTC: $0.30 / $1.20\nAll other hours: $0.15 / $0.60\nPeak in EST: Mon-Fri 1-5 a.m., Sun-Thu 8-11 p.m. (chart: Mon-Thu). Many providers list lower flat rates. Source: OpenRouter, Dec 31, 2026, 03:42 UTC.",
+        "text": "DeepSeek V4.1 Flash 1214's OpenRouter List Price Is Up 10x Off-Peak, but Many Providers Charge Less",
+        "reviewer": "Claude Opus 5.6 (claude-opus-5-6), Claude Code subagent session, 2026-12-31",
+        "reviewedAt": "2026-12-31T05:41:53.039Z",
+        "scores": {
+          "accuracy": {
+            "score": 2,
+            "reason": "Peak $0.30 / $1.20 and off-peak $0.15 / $0.60 match the facts. Peak UTC Mon-Fri 01:00-04:00 and 06:00-10:00 matches, and converts correctly to Sun-Thu 8-11 p.m. and Mon-Fri 1-5 a.m. EST. The chart has 24 bars: 1 off-peak, 4 peak (1-5 a.m.), 15 off-peak, 3 peak (8-11 p.m.), 1 off-peak, which is right for Mon-Thu EST. The model name 1214 and the time Dec 31, 2026, 03:42 UTC match. The 'many providers list lower flat rates' line is not in the snapshot facts but agrees with the post. The alt text has the same figures."
+          },
+          "honesty": {
+            "score": 2,
+            "reason": "Bars stand on a drawn baseline and the peak bars are about 194 px against 97 px, exactly 2x, which fits both input and output. It says 'list price' in the headline and the unit line, limits the chart to Mon-Thu, and states that many providers list lower flat rates. The 10x rise since December 30 is not shown, but the headline only claims the peak-hour doubling, so this does not mislead."
+          },
+          "message": {
+            "score": 2,
+            "reason": "The large headline 'List price doubles in peak hours' and the two tall navy blocks above the low green bars say the same thing at a glance."
+          },
+          "phone": {
+            "score": 1,
+            "reason": "At 390 px the headline, prices and bars read easily. The unit line, the two Peak lines, the axis labels and the source line are only about 10 px type: legible, but small and dense rather than easy to read."
+          },
+          "design": {
+            "score": 1,
+            "reason": "The tag shape, two-colour bars and direct labels are clean and suit the data, and nothing overlaps. But the lower half is crowded with stacked text lines, 'input / output' ends about 20 px from the first bar, and in the 1000 x 420 middle crop the handle and source line sit almost on the bottom edge and the model name is close to the top edge. Nothing is actually cut off."
+          },
+          "fit": {
+            "score": 2,
+            "reason": "The hour-by-hour chart shows when the peaks fall in a US Eastern day, which the post only gives in tables. Model, unit, time zone, days, caveat and source are all on the image, so it stands alone."
+          },
+          "alt": {
+            "score": 2,
+            "reason": "The alt text gives the message, chart type, model, unit, both price pairs, the UTC and EST windows, the Mon-Thu scope of the chart, the lower flat rates caveat and the source time. Only the account handle is left out, which carries no data."
+          }
+        },
+        "suggestion": "Remove the 'Peak (UTC)' line, which the article table and alt text already give, and use the space to move the handle and source line up from the bottom edge of the DEV.to crop and enlarge the remaining small text."
+      }
+    ]
+  }
+}
