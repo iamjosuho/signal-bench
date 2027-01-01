@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updatedAt": "2026-12-31",
-  "totalCycles": 3,
+  "totalCycles": 4,
   "policy": {
     "algorithm": "ucb1",
     "explorationConstant": 1.414,
@@ -11,12 +11,12 @@
     "llm-price-diffs": {
       "label": "Daily LLM API Price Drops & Token Value Rankings",
       "status": "active",
-      "trials": 1,
+      "trials": 2,
       "views": 0,
       "outboundClicks": 4,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 4.0649,
+      "ucbScore": 2.4684,
       "primaryTools": [
         "openrouter",
         "runpod",
@@ -31,7 +31,7 @@
       "outboundClicks": 6,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 29.2649,
+      "ucbScore": 29.3939,
       "primaryTools": [
         "runpod",
         "vultr",
@@ -46,7 +46,7 @@
       "outboundClicks": 6,
       "conversions": 0,
       "estimatedRevenueUsd": 0,
-      "ucbScore": 5.2649,
+      "ucbScore": 5.3939,
       "primaryTools": [
         "elevenlabs",
         "cloudflare",
