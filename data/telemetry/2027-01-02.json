@@ -1,0 +1,127 @@
+{
+  "date": "2027-01-02",
+  "collectedAt": "2027-01-02T03:26:23.689Z",
+  "publishedPostsCount": 3,
+  "publishedSocialCount": 3,
+  "tracker": {
+    "ok": true,
+    "skipped": false,
+    "totalClicks": 32,
+    "byPost": {
+      "2026-12-29-voice-agent-llm-price-drops": 13,
+      "2026-12-30-api-price-swings-vs-gpu-cloud": 11,
+      "2026-12-28-1m-context-llm-pricing-breakdown": 8
+    },
+    "byTool": {
+      "openrouter": 11,
+      "digitalocean": 7,
+      "runpod": 5,
+      "vultr": 5,
+      "cloudflare": 2,
+      "elevenlabs": 2
+    },
+    "bySource": {
+      "web": 32
+    }
+  },
+  "devto": {
+    "ok": true,
+    "skipped": false,
+    "articles": [
+      {
+        "id": 5409691,
+        "slug": "overnight-api-price-reversals-147-to-160-put-fixed-cost-gpu-cloud-back-on-the-table-5b2o",
+        "title": "Overnight API Price Reversals (+147% to +160%) Put Fixed-Cost GPU Cloud Back on the Table",
+        "url": "https://dev.to/suho_jo/overnight-api-price-reversals-147-to-160-put-fixed-cost-gpu-cloud-back-on-the-table-5b2o",
+        "canonicalUrl": "https://signal-bench.pages.dev/posts/2026-12-30-api-price-swings-vs-gpu-cloud/",
+        "pageViewsCount": 10,
+        "positiveReactionsCount": 0,
+        "commentsCount": 0,
+        "publishedAt": "2026-12-30T00:33:37.727Z"
+      },
+      {
+        "id": 5399573,
+        "slug": "fast-llm-prices-dropped-up-to-595-overnight-what-that-changes-for-voice-agent-stacks-46i9",
+        "title": "Fast LLM Prices Dropped Up to 59.5% Overnight: What That Changes for Voice Agent Stacks",
+        "url": "https://dev.to/suho_jo/fast-llm-prices-dropped-up-to-595-overnight-what-that-changes-for-voice-agent-stacks-46i9",
+        "canonicalUrl": "https://signal-bench.pages.dev/posts/2026-12-29-voice-agent-llm-price-drops/",
+        "pageViewsCount": 0,
+        "positiveReactionsCount": 0,
+        "commentsCount": 0,
+        "publishedAt": "2026-12-29T00:33:33.200Z"
+      },
+      {
+        "id": 5391753,
+        "slug": "1m-context-llm-pricing-breakdown-dec-28-2026-002-vs-40-per-million-tokens-across-487-live-3c09",
+        "title": "1M-Context LLM Pricing Breakdown (Dec 28, 2026): $0.02 vs $40 Per Million Tokens Across 487 Live Endpoints",
+        "url": "https://dev.to/suho_jo/1m-context-llm-pricing-breakdown-dec-28-2026-002-vs-40-per-million-tokens-across-487-live-3c09",
+        "canonicalUrl": "https://signal-bench.pages.dev/posts/2026-12-28-1m-context-llm-pricing-breakdown/",
+        "pageViewsCount": 0,
+        "positiveReactionsCount": 0,
+        "commentsCount": 0,
+        "publishedAt": "2026-12-28T07:07:09.121Z"
+      }
+    ]
+  },
+  "bluesky": {
+    "ok": true,
+    "skipped": false,
+    "posts": [
+      {
+        "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5vpnvxm6u24",
+        "text": "Correction: 6 models fell, not 7. We counted minimax-m3.1-flash as a 50% drop, but OpenRouter lists a standing half-price window for it (15:00-01:00 UTC), so its price was not cut. Updated post: https://signal-bench.pages.dev/posts/2026-12-29-voice-agent-llm-price-drops/",
+        "createdAt": "2026-12-30T17:40:39.510Z",
+        "hasImage": false,
+        "likeCount": 0,
+        "repostCount": 0,
+        "replyCount": 0
+      },
+      {
+        "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5twbhhtxx23",
+        "text": "Dec 30 LLM diff (482 models): 7 endpoints jumped 4.2%-160%. qwen4-35b-a3b reversed +147% to $0.06/$0.36 per 1M; deepseek-v4.1-flash-1214 fell to $0.015/$0.06 (under :batch). API routing vs cloud GPUs: https://signal-bench.pages.dev/posts/2026-12-30-api-price-swings-vs-gpu-cloud/",
+        "createdAt": "2026-12-30T00:33:38.493Z",
+        "hasImage": false,
+        "likeCount": 0,
+        "repostCount": 0,
+        "replyCount": 0
+      },
+      {
+        "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5rfsfochh2q",
+        "text": "Dec 29 LLM snapshot (482 models): 7 fast models fell 13%-59.5% overnight. Qwen4 35B A3B dropped to $0.02/$0.15 per 1M ($0.70 per 10k voice turns), shifting voice stack costs to TTS and routing: https://signal-bench.pages.dev/posts/2026-12-29-voice-agent-llm-price-drops/",
+        "createdAt": "2026-12-29T00:33:33.762Z",
+        "hasImage": false,
+        "likeCount": 0,
+        "repostCount": 0,
+        "replyCount": 1
+      },
+      {
+        "uri": "at://did:plc:ucl42347pfzppow5b4aul2aj/app.bsky.feed.post/3n5plko4oaj23",
+        "text": "Automated LLM pricing snapshot (Dec 28, 2026 across 487 live models): 1M+ context pricing now spans $0.02/1M (DeepSeek V4.1 Flash) to $40/1M (GPT-6.2 Cyber) — a 2,000x spread. Full breakdown table: https://signal-bench.pages.dev/posts/2026-12-28-1m-context-llm-pricing-breakdown/",
+        "createdAt": "2026-12-28T07:11:17.365Z",
+        "hasImage": false,
+        "likeCount": 0,
+        "repostCount": 0,
+        "replyCount": 0
+      }
+    ]
+  },
+  "threads": {
+    "ok": true,
+    "skipped": false,
+    "posts": [
+      {
+        "id": "18032612363867094",
+        "permalink": "https://www.threads.com/@pinemarlo/post/DhlPRD2kz2b",
+        "text": "Same AI model, half the price at certain hours.\n\nminimax-m3.1-flash on OpenRouter has time-of-day pricing (per 1M tokens, input / output):\n\n01:00-15:00 UTC: $0.15 / $0.60\n15:00-01:00 UTC: $0.075 / $0.30\n\nIf a batch job can wait, run it in the cheap window and cut the token bill in half.",
+        "createdAt": "2026-12-30T17:56:00+0000",
+        "hasImage": false,
+        "views": 12,
+        "likes": 0,
+        "replies": 0,
+        "reposts": 0,
+        "quotes": 0,
+        "shares": 0
+      }
+    ]
+  }
+}
